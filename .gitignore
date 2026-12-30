@@ -1,0 +1,7 @@
+# Riêng cho máy này, không đưa lên mạng
+.claude/
+.DS_Store
+__pycache__/
+
+# Bản sao lưu của Blender
+*.blend1
