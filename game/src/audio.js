@@ -8,7 +8,7 @@ export class Sound {
   nz(type, f0, f1, dur, vol, { q = .7, a = .004, wet = .5, t = this.c.currentTime, pan = 0 } = {}) { const c = this.c, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = this.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + dur); this.env(g, a, vol, dur, t); p.pan.value = pan; s.connect(f); f.connect(g); g.connect(p); p.connect(this.master); if (wet) { const w = c.createGain(); w.gain.value = wet; p.connect(w); w.connect(this.rev); } s.start(t, Math.random() * 1.5, dur + a + .1); }
   tone(type, f0, f1, dur, vol, { a = .003, wet = .2, t = this.c.currentTime } = {}) { const c = this.c, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur); this.env(g, a, vol, dur, t); o.connect(g); g.connect(this.master); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w); w.connect(this.rev); } o.start(t); o.stop(t + dur + a + .05); }
   play(name, vol = 1, pan = 0) {
-    if (!this.c || !this.on || vol < .02) return; const now = this.c.currentTime, gap = { crash: .07, thud: .05, boom: .05, glass: .08, step: .1, crack: .25, collapse: .35, hitbeam: .1 }[name] ?? 0; if (now - (this.last[name] ?? -9) < gap) return; this.last[name] = now; const v = Math.min(1.3, vol), r = .85 + Math.random() * .3;
+    if (!this.c || !this.on || vol < .02) return; const now = this.c.currentTime, gap = { crash: .07, thud: .05, boom: .05, glass: .08, step: .1, squish: .06, skit: .09, bite: .08, hurt: .12, crack: .25, collapse: .35, hitbeam: .1 }[name] ?? 0; if (now - (this.last[name] ?? -9) < gap) return; this.last[name] = now; const v = Math.min(1.3, vol), r = .85 + Math.random() * .3;
     switch (name) {
       case 'boom': this.nz('lowpass', 1500 * r, 60, 1.5, v * .9, { pan }); this.tone('sine', 95 * r, 24, .9, v * .9); this.nz('highpass', 2500, 900, .16, v * .3, { pan }); break;
       case 'crash': this.nz('lowpass', 2600 * r, 160, .7, v * .5, { pan }); this.nz('bandpass', 420 * r, 120, .9, v * .5, { q: 1.2, pan }); break;
@@ -21,11 +21,35 @@ export class Sound {
       case 'swing': this.nz('bandpass', 380, 1500, .24, v * .35, { q: 1.4, a: .08 }); break;
       case 'punch': this.nz('lowpass', 2600, 120, .4, v * .8); this.tone('square', 130, 34, .26, v * .35); break;
       case 'slash': this.nz('bandpass', 900, 5200, .34, v * .4, { q: 2.2, a: .05 }); this.tone('sawtooth', 210, 900, .3, v * .12, { a: .04 }); this.tone('sawtooth', 215, 60, .8, v * .10); break;
+      case 'dao': this.nz('bandpass', 170, 780, .42, v * .75, { q: 1.1, a: .13 }); this.nz('bandpass', 1500, 4200, .2, v * .12, { q: 5, a: .1, t: now + .08 }); this.tone('sine', 58, 105, .36, v * .3, { a: .12 }); break;   // đao lớn xé gió
+      case 'chat': this.nz('lowpass', 3400, 130, .5, v * .95); this.tone('square', 96, 27, .34, v * .34); for (const f of [523, 811, 1370, 2210]) this.tone('triangle', f * r, f * r * .985, .5, v * .07); break;   // thép chém vào vật cứng
+      case 'doi': this.tone('sine', 260, 1040, .16, v * .3); this.nz('bandpass', 700, 3600, .3, v * .4, { q: 1.2, a: .04 }); break;
       case 'charge': this.tone('sawtooth', 70, 540, .85, v * .16, { a: .5 }); this.tone('sine', 140, 1300, .85, v * .2, { a: .6 }); break;
       case 'missile': this.nz('bandpass', 500 * r, 2600, .7, v * .3, { q: .9, a: .03, pan }); break;
       case 'firework': this.nz('highpass', 1800, 5200, .5, v * .22, { pan }); for (let i = 0; i < 7; i++) this.nz('bandpass', 2600 + Math.random() * 2600, 2000, .04, v * .2, { t: now + .1 + Math.random() * .6, q: 3, pan }); break;
       case 'dive': this.nz('bandpass', 260, 2400, .9, v * .5, { q: 1, a: .3 }); break;
       case 'roar': for (const [f, k] of [[92, .3], [138, .22], [61, .34]]) { const c = this.c, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f1 = c.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, now); o.frequency.linearRampToValueAtTime(f * 1.35, now + .35); o.frequency.exponentialRampToValueAtTime(f * .6, now + 1.7); l.frequency.value = 27; lg.gain.value = f * .22; l.connect(lg); lg.connect(o.frequency); f1.type = 'bandpass'; f1.Q.value = 1.3; f1.frequency.setValueAtTime(420, now); f1.frequency.linearRampToValueAtTime(980, now + .4); f1.frequency.exponentialRampToValueAtTime(300, now + 1.7); g.gain.setValueAtTime(.0001, now); g.gain.linearRampToValueAtTime(v * k * 2, now + .12); g.gain.setValueAtTime(v * k * 2, now + .9); g.gain.exponentialRampToValueAtTime(.0001, now + 1.8); o.connect(f1); f1.connect(g); g.connect(this.master); g.connect(this.rev); o.start(now); l.start(now); o.stop(now + 1.9); l.stop(now + 1.9); } this.nz('bandpass', 600, 260, 1.6, v * .4, { a: .1, q: .8 }); break;
+      case 'rumble': this.nz('lowpass', 210, 50, 1.3, v * .8, { a: .3, pan }); this.tone('sine', 44, 30, 1.2, v * .5, { a: .3 }); break;
+      case 'burst': this.nz('lowpass', 1300 * r, 80, .9, v * .8, { pan }); this.nz('bandpass', 500 * r, 160, .5, v * .4, { q: 1.6, pan }); break;
+      case 'screech': this.tone('sawtooth', 620 * r, 1500 * r, .16, v * .10, { a: .03 }); this.tone('sawtooth', 1450 * r, 380 * r, .42, v * .10, { a: .05, t: now + .13 }); this.nz('bandpass', 2600 * r, 1300, .5, v * .32, { q: 5, a: .05, pan }); break;
+      case 'hiss': this.nz('bandpass', 3400 * r, 5200, .55, v * .3, { q: 2, a: .12, pan }); break;
+      case 'skit': for (let i = 0; i < 3; i++) this.nz('bandpass', 2400 * r + i * 300, 1700, .025, v * .3, { t: now + i * .045, q: 7, wet: .15, pan }); break;
+      case 'bite': this.nz('bandpass', 1900 * r, 500, .09, v * .7, { q: 2.5, pan }); this.nz('lowpass', 800, 90, .22, v * .5, { t: now + .03, pan }); break;
+      case 'spit': this.nz('bandpass', 420 * r, 1700, .22, v * .5, { q: 2, a: .02, pan }); this.tone('sine', 180 * r, 520, .16, v * .2); break;
+      case 'splat': this.nz('lowpass', 1800 * r, 140, .35, v * .5, { pan }); this.nz('highpass', 3000, 5200, .6, v * .1, { a: .05, pan }); break;
+      case 'squish': this.nz('bandpass', 950 * r, 240, .16, v * .55, { q: 1.8, pan }); this.nz('bandpass', 2900 * r, 1500, .06, v * .3, { q: 6, pan }); break;
+      case 'die': this.tone('sawtooth', 980 * r, 70, .8, v * .15, { a: .02 }); this.nz('bandpass', 2200 * r, 260, .85, v * .4, { q: 4, a: .02, pan }); break;
+      case 'hurt': this.nz('lowpass', 1900 * r, 130, .32, v * .8); this.tone('square', 210 * r, 52, .25, v * .2); this.nz('bandpass', 3300 * r, 2400, .4, v * .14, { q: 12 }); break;
+      case 'ting': this.tone('sine', 2350, 2320, .5, v * .22, { a: .004 }); this.tone('sine', 3520, 3500, .28, v * .12, { a: .004 }); this.nz('bandpass', 6200, 5200, .07, v * .25, { q: 6, pan }); break;
+      case 'canh': this.tone('square', 760, 520, .3, v * .09, { a: .004 }); this.tone('sawtooth', 380, 250, .34, v * .12, { a: .004 }); break;
+      case 'parry': for (const [f, k, t] of [[1870, .3, .9], [2790, .2, .7], [4130, .13, .5], [640, .22, .25]]) this.tone('sine', f, f * .985, t, v * k, { a: .002 }); this.nz('highpass', 3200, 2200, .16, v * .55); this.nz('lowpass', 1500, 90, .3, v * .6); break;
+      case 'perfect': this.nz('bandpass', 5200, 260, .8, v * .45, { q: 1.1, a: .01 }); this.tone('sine', 880, 220, .9, v * .2, { a: .01 }); this.tone('sine', 1320, 330, .9, v * .1, { a: .01 }); break;
+      case 'link': this.tone('sine', 660, 660, .5, v * .2, { a: .004 }); this.tone('sine', 990, 990, .6, v * .2, { a: .004, t: now + .07 }); this.tone('sine', 1480, 1480, .8, v * .16, { a: .004, t: now + .14 }); this.nz('lowpass', 300, 50, .7, v * .8); break;
+      case 'ex': this.tone('sawtooth', 180, 720, .35, v * .16, { a: .05 }); this.nz('bandpass', 700, 3800, .4, v * .4, { q: 1.2, a: .06 }); break;
+      case 'lock': this.tone('sine', 1250, 1250, .06, v * .18, { a: .003 }); this.tone('sine', 1720, 1720, .09, v * .18, { a: .003, t: now + .06 }); break;
+      case 'break': this.nz('bandpass', 2600 * r, 300, .55, v * .7, { q: 1.6, pan }); this.tone('square', 420, 70, .45, v * .16); this.tone('sine', 1700, 420, .6, v * .16, { a: .004 }); break;
+      case 'dodge': this.nz('bandpass', 2600 * r, 380, .3, v * .55, { q: .9, a: .006 }); this.tone('sine', 150 * r, 46, .2, v * .35); break;
+      case 'cut': this.tone('sawtooth', 320, 38, .55, v * .16); this.nz('bandpass', 1500, 160, .5, v * .4, { q: .8, a: .01 }); break;
       case 'jet': this.nz('bandpass', 300, 1500, .5, v * .4, { q: .8, a: .05 }); break;
     }
   }
