@@ -2,18 +2,21 @@
 import * as THREE from 'three';
 import { SUN } from './sky.js';
 export const HALF = 620, SKYH = 260;                         // nửa cạnh vùng chơi, độ cao tối đa của lưới che trời
-export const G = { tC: { value: null }, tN: { value: null }, tD: { value: null }, sC: { value: null }, sN: { value: null }, rooms: { value: null }, scar: { value: null }, vis: { value: null }, time: { value: 0 }, eye: { value: new THREE.Vector4(0, 0, 0, 0) }, sunTint: { value: new THREE.Color() } };
+export const G = { tC: { value: null }, tN: { value: null }, tD: { value: null }, sC: { value: null }, sN: { value: null }, rooms: { value: null }, scar: { value: null }, noise: { value: null }, vis: { value: null }, time: { value: 0 }, eye: { value: new THREE.Vector4(0, 0, 0, 0) }, relief: { value: new THREE.Vector4(30, 60, 6, 8) }, sunTint: { value: new THREE.Color() }, sun: null };
+/** Bóng nắng có hai tầng: gần (tới chừng 150 m) và xa. Vật nhỏ hoặc luôn ở gần thì chỉ vẽ vào tầng gần, đỡ hẳn một lượt vẽ. */
+export const nearShade = m => { let n = 0, off = false; m.onBeforeShadow = (r, o, c, cam, g) => { off = cam === G.sun?.shadow.getCamera(1); if (!off) return; if (o.isInstancedMesh) { n = o.count; o.count = 0; } else g.setDrawRange(0, 0); }; m.onAfterShadow = (r, o, c, cam, g) => { if (!off) return; if (o.isInstancedMesh) o.count = n; else g.setDrawRange(0, Infinity); }; return m; };
 // loại mặt: 0..7 mặt tiền, 8..9 tầng trệt (phần lẻ x10 = hàng), 20 mái, 21 vách vỡ, 22 sàn vỡ, 23 trần vỡ, 24 tường lan can, 30 đường, 31 ngã tư, 32 vỉa hè, 33 bó vỉa, 34 cỏ, 35 quảng trường, 36 nền vùng xa (đường và cây vẽ thẳng trong shader)
 export const K = { ROOF: 20, CUT: 21, FLOOR: 22, CEIL: 23, PARAPET: 24, ROAD: 30, CROSS: 31, WALK: 32, CURB: 33, GRASS: 34, PLAZA: 35, FAR: 36 };
 
-async function layers(names, size, srgb) {
+async function layers(names, size, sharp, srgb) {
   const n = names.length, data = new Uint8Array(size * size * 4 * n), cv = new OffscreenCanvas(size, size), cx = cv.getContext('2d', { willReadFrequently: true }); cx.setTransform(1, 0, 0, -1, 0, size);
   const im = await Promise.all(names.map(async f => createImageBitmap(await (await fetch(f)).blob(), { colorSpaceConversion: 'none' }))); im.forEach((b, i) => { cx.drawImage(b, 0, 0, size, size); data.set(cx.getImageData(0, 0, size, size).data, i * size * size * 4); b.close(); });
-  const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = sharp; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
 }
-export async function loadTextures(step = () => {}) {
+export async function loadTextures(step = () => {}, sharp = 8) {   /* sharp: độ nét của ảnh khi nhìn xiên */
+  G.noise.value = noiseTex();
   const f = k => Array.from({ length: 10 }, (_, i) => `data/tex/${i}_${k}.webp`), s = ['asphalt', 'paving', 'concrete', 'rubble', 'roof', 'grass'], tick = async (key, p) => { G[key].value = await p; step(); };
-  await Promise.all([tick('tC', layers(f('c'), 1024, true)), tick('tN', layers(f('n'), 1024)), tick('tD', layers(f('d'), 1024)), tick('sC', layers(s.map(x => `data/tex/s_${x}_c.webp`), 1024, true)), tick('sN', layers(s.map(x => `data/tex/s_${x}_n.webp`), 1024)),
+  await Promise.all([tick('tC', layers(f('c'), 1024, sharp, true)), tick('tN', layers(f('n'), 1024, sharp)), tick('tD', layers(f('d'), 1024, sharp)), tick('sC', layers(s.map(x => `data/tex/s_${x}_c.webp`), 1024, sharp, true)), tick('sN', layers(s.map(x => `data/tex/s_${x}_n.webp`), 1024, sharp)),
     tick('rooms', new THREE.TextureLoader().loadAsync('data/tex/rooms.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }))]);
 }
 
@@ -22,14 +25,21 @@ float h11(float p){ p = fract(p * .1031); p *= p + 33.33; return fract(p * (p + 
 float h12(vec2 p){ vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 h22(vec2 p){ vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h12(i), h12(i + vec2(1, 0)), f.x), mix(h12(i + vec2(0, 1)), h12(i + 1.), f.x), f.y); }
-float fbm2(vec2 p){ return n2(p) * .5 + n2(p * 2.07 + 3.1) * .27 + n2(p * 4.3 + 7.7) * .15 + n2(p * 8.9 + 1.3) * .08; }`;
+`;
+// fbm2: nhiễu loang lổ bốn lớp. Tính thẳng trong shader thì mỗi lần gọi băm 16 lần, mặt đất nát gọi tới sáu lần, nên nướng sẵn một ảnh lặp 32 x 32 đơn vị rồi chỉ việc đọc.
+const FBM = 'uniform sampler2D tNoise; float fbm2(vec2 p){ return texture2D(tNoise, p / 32.).r; }', noiseTex = () => {
+  const S = 1024, T = 32, sum = new Float32Array(S * S); let sd = 77; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  for (const [f, amp] of [[1, .5], [2, .27], [4.25, .15], [9, .08]]) { const n = T * f, g = Float32Array.from({ length: n * n }, rnd), i0 = new Int32Array(S), i1 = new Int32Array(S), w = new Float32Array(S); for (let x = 0; x < S; x++) { const p = (x + .5) / S * n, i = Math.floor(p), t = p - i; i0[x] = i; i1[x] = (i + 1) % n; w[x] = t * t * (3 - 2 * t); }
+    for (let y = 0, o = 0; y < S; y++) { const a = i0[y] * n, b = i1[y] * n, v = w[y]; for (let x = 0; x < S; x++, o++) { const p = i0[x], q = i1[x], u = w[x], c = g[a + p] + (g[a + q] - g[a + p]) * u, d = g[b + p] + (g[b + q] - g[b + p]) * u; sum[o] += (c + (d - c) * v) * amp; } } }
+  const t = new THREE.DataTexture(Uint8Array.from(sum, v => v * 255 + .5), S, S, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+};
 const VIS = /* glsl */`uniform mediump sampler3D uVis; float skyVis(vec3 w){ vec3 q = vec3(w.x / ${(2 * HALF).toFixed(1)} + .5, sqrt(clamp(w.y / ${SKYH.toFixed(1)}, 0., 1.)), w.z / ${(2 * HALF).toFixed(1)} + .5); float e = max(abs(q.x - .5), abs(q.z - .5)); return mix(texture(uVis, q).r, 1., smoothstep(.47, .5, e)); }`;
 
 /** Thêm che trời của phố (hẻm sâu thì tối) và ánh sáng hắt cho mọi vật liệu thường: xe, cây, robot. */
 export function worldLit(m, more) {
   m.onBeforeCompile = s => {
-    s.uniforms.uVis = G.vis; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vWp = cameraPosition + mvPosition.xyz * mat3(viewMatrix);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE}\n${VIS}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n float sv = skyVis(vWp + inverseTransformDirection(normal, viewMatrix) * 2.); reflectedLight.indirectDiffuse *= mix(.22, 1., sv) * mix(vec3(1.1, 1., .88), vec3(1.), sv); reflectedLight.indirectSpecular *= mix(.35, 1., sv);'); more?.(s);
+    s.uniforms.uVis = G.vis; s.uniforms.tNoise = G.noise; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vWp = cameraPosition + mvPosition.xyz * mat3(viewMatrix);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${NOISE}\n${FBM}\n${VIS}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n float sv = skyVis(vWp + inverseTransformDirection(normal, viewMatrix) * 2.); reflectedLight.indirectDiffuse *= mix(.22, 1., sv) * mix(vec3(1.1, 1., .88), vec3(1.), sv); reflectedLight.indirectSpecular *= mix(.35, 1., sv);'); more?.(s);
   }; m.customProgramCacheKey = () => 'w' + (more ? more.toString().length + (m.name || '') : ''); return m;
 }
 
@@ -37,13 +47,13 @@ export function worldLit(m, more) {
 export function cityMaterial(cut = false, opts = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...opts }); m.name = 'thanh_pho'; if (cut) m.defines = { ...m.defines, CUT: 1 };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tC: G.tC, tN: G.tN, tD: G.tD, sC: G.sC, sN: G.sN, tRoom: G.rooms, tScar: G.scar, uVis: G.vis, uEye: G.eye });
+    Object.assign(s.uniforms, { tC: G.tC, tN: G.tN, tD: G.tD, sC: G.sC, sN: G.sN, tRoom: G.rooms, tScar: G.scar, uVis: G.vis, uEye: G.eye, uRelief: G.relief, tNoise: G.noise });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aK; flat varying vec4 vK; varying vec2 vQ; varying vec3 vL, vWp, vTv, vBv; flat varying vec3 vLn;`).replace('#include <begin_vertex>', `#include <begin_vertex>
       vK = aK; vQ = uv; vL = position; vLn = normal; bool flatN = abs(normal.y) > .5; vec3 tl = flatN ? vec3(1., 0., 0.) : cross(vec3(0., 1., 0.), normal), bl = flatN ? vec3(0., 0., -1.) : vec3(0., 1., 0.); vTv = normalMatrix * tl; vBv = normalMatrix * bl;`)
       .replace('#include <fog_vertex>', '#include <fog_vertex>\n vWp = cameraPosition + mvPosition.xyz * mat3(viewMatrix);').replace('#include <uv_vertex>', '#include <uv_vertex>\n');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray tC, tN, tD, sC, sN; uniform sampler2D tRoom, tScar; uniform vec4 uEye; flat varying vec4 vK; varying vec2 vQ; varying vec3 vL, vWp, vTv, vBv; flat varying vec3 vLn; ${NOISE} ${VIS}
+      precision highp sampler2DArray; uniform sampler2DArray tC, tN, tD, sC, sN; uniform sampler2D tRoom, tScar; uniform vec4 uEye, uRelief; flat varying vec4 vK; varying vec2 vQ; varying vec3 vL, vWp, vTv, vBv; flat varying vec3 vLn; ${NOISE} ${FBM} ${VIS}
       vec3 gN; float gR, gM, gAO, gGlass, gSpec; vec3 gE;
       // phòng ốc sau lớp kính: dò tia trong hộp phòng rồi đọc ảnh phòng dựng sẵn
       vec3 room(vec2 q, vec3 rd, float id, vec2 gx, vec2 gy, out float depth){ const float FAR = .449, DS = FAR / (1. - FAR); vec3 p = vec3(q * 2. - 1., -1.), d = vec3(rd.xy, -rd.z * DS); vec3 iv = 1. / d, k = abs(iv) - p * iv; float t = min(min(k.x, k.y), k.z); p += t * d; float z = p.z * .5 + .5; depth = z; float rz = clamp(z, 0., 1.) / DS + 1.; z = (1. - 1. / rz) * (DS + 1.); vec2 u = p.xy * mix(1., FAR, z) * .5 + .5; u = clamp(u, .004, .996); float c = mod(id, 4.), r = floor(id / 4.); return textureGrad(tRoom, vec2((u.x + c) * .25, (u.y + 1. - r) * .5), gx * vec2(.25, .5), gy * vec2(.25, .5)).rgb; }
@@ -64,7 +74,7 @@ export function cityMaterial(cut = false, opts = {}) {
  burn = smoothstep(.75, .0, e - w) * .85; if (e < w + .025) burn = 1.4; }
         burn = max(burn, vK.w * smoothstep(.25, .8, fbm2(q * .9 + 5.)));
         // chiều sâu mặt tiền: dò tia trong bản đồ độ sâu
-        float near = 1. - smoothstep(90., 170., dist); vec2 u = q; if (near > 0.){ vec2 sl = vt.xy / max(vt.z, kind == 1. ? .55 : .34) * (kind == 1. ? .3 : .5) * near; int n = dist < 50. ? 10 + int(20. * clamp(length(sl), 0., 1.)) : 8; float dh = 1. / float(n), ph = 1.05, pt = 0.; vec2 lo = q + sl * .6; u = lo;
+        float near = 1. - smoothstep(uRelief.x, uRelief.y, dist); vec2 u = q; if (near > 0.){ vec2 sl = vt.xy / max(vt.z, kind == 1. ? .55 : .34) * (kind == 1. ? .3 : .5) * near; int n = dist < 50. ? int(uRelief.z + uRelief.w * clamp(length(sl), 0., 1.)) : int(min(uRelief.z, 8.)); float dh = 1. / float(n), ph = 1.05, pt = 0.; vec2 lo = q + sl * .6; u = lo;
             for (int i = 0; i <= n; i++){ float h = 1. - float(i) * dh; vec2 c = q + sl * (h - .4), tu = c * .25; if (base) tu.y = (row + clamp(c.y - floor(q.y), .01, .99)) * .25; float dd = textureGrad(tD, vec3(tu, kind), dx, dy).r; u = c; if (dd >= h){ u = mix(c, lo, (dd - h) / max(dd - h + ph - pt, 1e-3)); break; } ph = h; pt = dd; lo = c; } }
         vec2 tu = u * .25; if (base) tu.y = (row + clamp(u.y - floor(q.y), .01, .99)) * .25; vec3 tc = textureGrad(tC, vec3(tu, kind), dx, dy).rgb, tn = textureGrad(tN, vec3(tu, kind), dx, dy).rgb, td = textureGrad(tD, vec3(tu, kind), dx, dy).rgb;
         float gl = smoothstep(.72, .92, td.b), sp = smoothstep(.45, .58, td.b) * (1. - gl); gM = (1. - gl - sp) * clamp(td.b / .39, 0., 1.); gR = td.g; gAO = mix(1., tn.b, .85); gN = normalize(vec3(tn.rg * 2. - 1. + vec2(1e-3), .001 + sqrt(max(0., 1. - dot(tn.rg * 2. - 1., tn.rg * 2. - 1.)))));
