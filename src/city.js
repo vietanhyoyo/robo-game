@@ -5,6 +5,13 @@ import { C, Building, Geo } from './cells.js';
 export function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const WALK = 5, CUR = .2;
 
+/** Tính lưới che trời từ bản đồ độ cao c.hm: mỗi ô, mỗi tầng thấy được mấy phần bầu trời. land: bản đồ là mặt đất chứ không phải nhà, tầng nào nằm dưới đất thì lấy theo ngay trên mặt đất. */
+export function openSky(c, i0, i1, k0, k1, land = false) {
+  const N = c.vN, H = c.vH, cs = HALF * 2 / N, hm = c.hm, st = [.7, 1.5, 2.6, 4, 6.2, 9.5, 14], Q = st.length, D = 12, far = st.map(s => s * cs), ox = [], oz = [], prof = new Float32Array(D * Q); for (let a = 0; a < D; a++) for (const s of st) { ox.push(Math.round(Math.cos((a + .5) / 12 * 6.2832) * s)); oz.push(Math.round(Math.sin((a + .5) / 12 * 6.2832) * s)); }
+  for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { let top = 0; for (let q = 0; q < D * Q; q++) { const x = i + ox[q], z = k + oz[q], h = x < 0 || z < 0 || x >= N || z >= N ? 0 : hm[x + z * N]; prof[q] = h; if (h > top) top = h; }
+    for (let j = 0; j < H; j++) { const y = Math.max(((j + .5) / H) ** 2 * SKYH, land ? hm[i + k * N] + 1 : 0); let v = D; if (top > y) { v = 0; for (let a = 0; a < D; a++) { let t = 0; for (let q = 0; q < Q; q++) { const h = (prof[a * Q + q] - y) / far[q]; if (h > t) t = h; } v += 1 - t / Math.sqrt(1 + t * t) * .97; } } c.visData[i + N * (j + H * k)] = Math.min(255, v / 12 * 255); } }
+}
+
 export class City {
   constructor(scene, seed = 7) { this.scene = scene; this.r = rng(seed); this.mat = cityMaterial(); this.matCut = cityMaterial(true); this.skin = [this.mat, this.matCut]; this.skinCut = [this.matCut, this.matCut]; this.hurt = []; this.moving = []; this.visQ = []; this.blocks = []; this.buildings = []; this.spots = { tree: [], lamp: [], park: [], street: [], roof: [], wall: [], bush: [], light: [] }; this.lanes = []; this.lay(); this.fill(); this.ground(); this.backdrop(); this.index(); this.bakeVis(); for (const b of this.blocks) this.rebuildBlock(b); }
   pick(a) { return a[Math.floor(this.r() * a.length)]; }
@@ -66,6 +73,8 @@ export class City {
   cellAt(x, y, z) { for (const b of this.hash[this.gi(x) + this.gi(z) * this.gn]) { if (!b.alive) continue; const i = Math.floor((x - b.x) / C), j = Math.floor((y - b.y) / C), k = Math.floor((z - b.z) / C); if (b.at(i, j, k) === 1) return { b, i, j, k }; } return null; }
   /** Độ cao mặt đứng được ngay dưới điểm (x, y, z). */
   floor(x, y, z) { let h = Math.abs(x) < HALF && Math.abs(z) < HALF ? this.onWalk(x, z) ? CUR : 0 : 0; for (const b of this.hash[this.gi(x) + this.gi(z) * this.gn]) { const i = Math.floor((x - b.x) / C), k = Math.floor((z - b.z) / C); if (i < 0 || k < 0 || i >= b.nx || k >= b.nz) continue; for (let j = Math.min(b.ny - 1, Math.floor((y - b.y) / C)); j >= 0; j--) if (b.at(i, j, k) === 1) { h = Math.max(h, b.y + (j + 1) * C); break; } } return h; }
+  /** Độ cao mặt đất. Thành phố phẳng nên luôn là 0; đảo thì có đồi núi. */
+  base() { return 0; }
   onWalk(x, z) { return this.X.blocks.some(([a, b]) => x > a && x < b) && this.Z.blocks.some(([a, b]) => z > a && z < b); }
   ray(o, d, max) { let best = null, bt = max; const hit = (b) => { let t0 = 0, t1 = bt; for (const [p, v, a, c] of [[o.x, d.x, b.x, b.x + b.sx], [o.y, d.y, b.y, b.y + b.h], [o.z, d.z, b.z, b.z + b.sz]]) { if (Math.abs(v) < 1e-6) { if (p < a || p > c) return; continue; } let u = (a - p) / v, w = (c - p) / v; if (u > w) [u, w] = [w, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, w); if (t0 > t1) return; } for (let t = t0 + .02; t < t1; t += .8) { const i = Math.floor((o.x + d.x * t - b.x) / C), j = Math.floor((o.y + d.y * t - b.y) / C), k = Math.floor((o.z + d.z * t - b.z) / C); if (b.at(i, j, k) === 1) { if (t < bt) { bt = t; best = { b, i, j, k, t }; } return; } } }; const seen = new Set(), n = Math.ceil(max / 20); for (let q = 0; q <= n; q++) { const t = Math.min(max, q * 20); if (t > bt + 40) break; const x = o.x + d.x * t, z = o.z + d.z * t; if (Math.abs(x) > HALF + 40 || Math.abs(z) > HALF + 40) continue; for (const b of this.around(x, z, 21)) if (!seen.has(b)) { seen.add(b); hit(b); } } if (d.y < -1e-4) { const t = -o.y / d.y; if (t < bt) best = { ground: true, t }; } return best; }
   rebuildBlock(b) { const g = new Geo(1024); for (const o of b.list) { const n = g.n; o.mesh(g); o.part = [n * 6, (g.n - n) * 6]; } if (!g.n) return; b.mesh = new THREE.Mesh(g.build(), this.mat); b.mesh.castShadow = b.mesh.receiveShadow = true; b.left = b.list.length; this.scene.add(b.mesh); }
@@ -83,11 +92,7 @@ export class City {
     const t = new THREE.Data3DTexture(this.visData, N, H, N); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; G.vis.value = t;
   }
   stamp(b) { const N = this.vN, cs = HALF * 2 / N, s = b.nx * b.nz, lv = b.levels(); let j = b.ny; while (j > 0 && lv[j - 1] < s * .25) j--; b.vis = j * C; for (let k = Math.floor((b.z + HALF) / cs); k <= (b.z + b.sz + HALF) / cs; k++) for (let i = Math.floor((b.x + HALF) / cs); i <= (b.x + b.sx + HALF) / cs; i++) { if (i < 0 || k < 0 || i >= N || k >= N) continue; const cx = (i + .5) * cs - HALF, cz = (k + .5) * cs - HALF; if (cx > b.x - 1 && cx < b.x + b.sx + 1 && cz > b.z - 1 && cz < b.z + b.sz + 1) this.hm[i + k * N] = b.vis; } }
-  calcVis(i0, i1, k0, k1) {
-    const N = this.vN, H = this.vH, cs = HALF * 2 / N, hm = this.hm, st = [.7, 1.5, 2.6, 4, 6.2, 9.5, 14], Q = st.length, D = 12, far = st.map(s => s * cs), ox = [], oz = [], prof = new Float32Array(D * Q); for (let a = 0; a < D; a++) for (const s of st) { ox.push(Math.round(Math.cos((a + .5) / 12 * 6.2832) * s)); oz.push(Math.round(Math.sin((a + .5) / 12 * 6.2832) * s)); }
-    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { let top = 0; for (let q = 0; q < D * Q; q++) { const x = i + ox[q], z = k + oz[q], h = x < 0 || z < 0 || x >= N || z >= N ? 0 : hm[x + z * N]; prof[q] = h; if (h > top) top = h; }
-      for (let j = 0; j < H; j++) { const y = ((j + .5) / H) ** 2 * SKYH; let v = D; if (top > y) { v = 0; for (let a = 0; a < D; a++) { let t = 0; for (let q = 0; q < Q; q++) { const h = (prof[a * Q + q] - y) / far[q]; if (h > t) t = h; } v += 1 - t / Math.sqrt(1 + t * t) * .97; } } this.visData[i + N * (j + H * k)] = Math.min(255, v / 12 * 255); } }
-  }
+  calcVis(i0, i1, k0, k1) { openSky(this, i0, i1, k0, k1); }
   /** Nhà sập thì phố xung quanh sáng lên. Việc này xếp hàng, `work` làm dần mỗi khung vài hàng ô. */
   refreshVis(b) { if (!this.visQ.includes(b)) this.visQ.push(b); }
   work(rows = 5) { let w = this.visJob; if (!w) { const b = this.visQ.shift(); if (!b) return; const N = this.vN, cs = HALF * 2 / N, a = v => Math.max(0, Math.min(N - 1, Math.floor((v + HALF) / cs))); this.stamp(b); w = this.visJob = { i0: a(b.x - 90), i1: a(b.x + b.sx + 90), k: a(b.z - 90), k1: a(b.z + b.sz + 90) }; }
