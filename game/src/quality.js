@@ -5,8 +5,8 @@ export const LEVELS = {
   vua: { name: 'Vừa', ratio: .8, min: .6, max: 1, samples: 2, far: .55, quai: 6, khoi: .7, vun: 420, gan: .8, relief: [30, 60, 6, 8] },
   cao: { name: 'Cao', ratio: 1, min: .6, max: 1.25, samples: 4, far: 1, quai: 7, khoi: 1, vun: 700, gan: 1, relief: [90, 170, 10, 20] },
 };
-const KEY = 'lan-do-hoa';
-export const saved = () => { try { const k = localStorage.getItem(KEY); return LEVELS[k] ? k : 'vua'; } catch { return 'vua'; } }, save = k => { try { localStorage.setItem(KEY, k); } catch { /* trình duyệt chặn lưu thì thôi */ } };
+const KEY = 'do_hoa' /* đổi tên khoá khi đổi mức mặc định, để ai từng chơi cũng mở bằng mức mới */, MACDINH = 'thap';
+export const saved = () => { try { const k = localStorage.getItem(KEY); return LEVELS[k] ? k : MACDINH; } catch { return MACDINH; } }, save = k => { try { localStorage.setItem(KEY, k); } catch { /* trình duyệt chặn lưu thì thôi */ } };
 
 /** Van khói: máy đang đuối thì bớt khói bụi mới sinh ra ngay, khỏi đợi bộ chỉnh độ nét (vài giây mới đổi một lần). ms: thời gian khung vừa rồi. Trả về hệ số .5 tới 1. */
 export class Relief {

@@ -7,6 +7,8 @@ export const ICON = {
   phan: svg(`<path d="M44 3L23 29l-5-5z"/><path d="M4 3l21 26 5-5z"/><path d="M12 25l11 11-3 3L9 28zM36 25L25 36l3 3 11-11z"/><path d="M12 35l3 3-6 6-3-3zM36 35l-3 3 6 6 3-3z"/>`),
   ne: svg('<path d="M23 6l18 18-18 18h-9l18-18L14 6z"/><path d="M4 13h11l4 4H4zM2 22h18l2 2-2 2H2zM4 31h15l-4 4H4z" opacity=".75"/>'),
   gat: svg('<path fill-rule="evenodd" d="M22 4l16 6v13c0 11-7 18-16 22C13 41 6 34 6 23V10zm0 5.300L11 13.500V23c0 8 4.600 13.200 11 16.500z"/><path d="M42 3l1.200 5.800L49 10l-5.800 1.200L42 17l-1.200-5.800L35 10l5.800-1.200z"/>'),
+  sung: svg('<path d="M3 20h27v-4h4v4h12v4H34v4H21l-3 8h-6l2-8H8l-5 7z"/><path d="M19 11h11v3H19z" opacity=".75"/>'),   // ô đánh thường của robot cầm súng
+  dam: svg(`<path d="M15 15h5v9h-5zM21.500 13h5v11h-5zM28 14h5v10h-5zM34.500 16.500h4.500V25h-4.500z"/><path d="M10 20h3.500v6H39v5c0 6-4 10-10 10H21c-7 0-11-5-11-11z"/><path ${S} stroke-width="3" d="M24 8V2M36 10l4-5M12 10L8 5"/>`),   // ô đánh thường lúc quái đứng trong tầm tay của robot súng
   // chiêu riêng
   phao: svg(`<path ${S} stroke-width="3.400" d="M24 11V4M24 27v5M16 19H9M39 19h-7M18.400 13.400l-5-5M29.600 13.400l5-5M18.400 24.600l-5 5M29.600 24.600l5 5"/><circle cx="24" cy="19" r="3.600"/><path d="M22 34h4l-1 11h-2z"/>`),
   bao: svg(`<path ${S} stroke-width="3" d="M24 8V3M24 20v4M18 14h-5M35 14h-5M20 10l-3.500-3.500M28 10l3.500-3.500M20 18l-3.500 3.500M28 18l3.500 3.500"/><circle cx="24" cy="14" r="3"/><path d="M22.500 27h3L25 46h-2zM9 27l3-1.500L18 43l-2 1zM39 27l-3-1.500L30 43l2 1z"/><circle cx="8.500" cy="21" r="3.200"/><circle cx="39.500" cy="21" r="3.200"/>`),
@@ -18,7 +20,33 @@ export const ICON = {
   bo: svg(`<path d="M20 2h8v20h6L24 37 14 22h6z"/><path ${S} stroke-width="3" d="M24 39l-7 4-6-3-8 5M24 39l6 5 7-4 8 4"/><path d="M12 18l-6-6 1 9zM36 18l6-6-1 9z"/>`),
   che: svg('<path d="M27 1l5 6-6 40-5-6z"/><path d="M3 45l5-19 4 6 4-7 1 20zM45 45l-5-19-4 6-3-5-3 18z"/><path d="M13 5l6 9-9-4zM42 6l-7 8 9-3z" opacity=".75"/>'),
   doi: svg(`<path ${S} stroke-width="4.500" d="M8 18h27M40 30H13"/><path d="M31 8l13 10-13 10zM17 20L4 30l13 10z"/>`),
+  tenlua: svg('<path d="M45 3c-9 0-16 3-22 10l-9 2-6 8 8 1 8 8 1 8 8-6 2-9c7-6 10-13 10-22zM32 20a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" fill-rule="evenodd"/><path d="M12 29l7 7-5 3-2 6-3-6-6-3 6-2z" opacity=".75"/>'),
+  mualua: svg('<path d="M24 3l5 7v14l4 5v4H15v-4l4-5V10z"/><path d="M9 13l4 5v9l3 4v3H2v-3l3-4v-9zM39 13l4 5v9l3 4v3H32v-3l3-4v-9z"/><path d="M20 36h8l-4 10zM6 37h6l-3 8zM36 37h6l-3 8z" opacity=".75"/>'),
+  laze: svg('<path d="M2 20h15v-5h6v5h27v8H23v5h-6v-5H2z"/><path d="M28 11l12-7-6 10zM28 37l12 7-6-10z" opacity=".75"/>'),   // ô đánh thường lúc đang giữ tia laze
+  baodan: svg('<path d="M2 15h16v-3h5v24h-5v-3H2z"/><path d="M26 13h13v4H26zM26 22h20v4H26zM26 31h13v4H26z"/><path d="M42 13h4v4h-4zM42 31h4v4h-4z" opacity=".75"/>'),
+  songphao: svg('<path d="M3 9l25-4 1 9L4 18zM3 30l25 4-1 9-25-4z"/><path d="M33 9l4-6 1 6 8-1-6 5 4 5-7-2-3 5-1-6zM33 36l7-4-1 6 7 2-7 2 1 6-5-4-5 2z"/>'),
+  toanhoa: svg(`<path d="M2 21h29l15 3-15 3H2z"/><path d="M7 9l24-5 1 5L8 15zM7 39l24 5 1-5-24-6z"/><path ${S} stroke-width="3" d="M37 9l6-3M38 15l7-1M37 39l6 3M38 33l7 1"/>`),
   tia: svg(`<path d="M2 20h26l18 4-18 4H2z"/><path ${S} stroke-width="3" d="M12 12c4 7 4 17 0 24M21 14c3 6 3 14 0 20"/>`),
+  // pháo tay, tên lửa và nắm đấm của robot to đỏ
+  phaotay: svg('<path d="M3 11h22v9H3zM27 12.500h10v6H27zM3 28h22v9H3zM27 29.500h10v6H27z"/><path d="M39 13h7v5h-7zM39 30h7v5h-7z" opacity=".75"/>'),
+  doitenlua: svg('<path d="M9 20l4-7 4 7v13H9zM20 13l4-9 4 9v20h-8zM31 20l4-7 4 7v13h-8z"/><path d="M10 36h6l-3 8zM20.500 36h7L24 47zM32 36h6l-3 8z" opacity=".75"/>'),
+  baotenlua: svg('<path d="M30 7l12 4-12 4H14l-4-4 4-4zM32 20l12 4-12 4H16l-4-4 4-4zM30 33l12 4-12 4H14l-4-4 4-4z"/><path d="M8 9v4H2zM10 22v4H2zM8 35v4H2z" opacity=".75"/>'),
+  saobang: svg(`<path d="M20 21h15l5 5v8l-6 8H22l-6-7v-9z"/><path ${S} stroke-width="3.400" d="M4 4l12 15M17 3l7 12M3 18l8 8"/><path ${S} stroke-width="2.600" d="M4 45h7M39 45h6"/>`),
+  phaobung: svg(`<circle cx="14" cy="24" r="11"/><path d="M27 15l19 5v8l-19 5c3-6 3-12 0-18z"/><path ${S} stroke-width="3" d="M14 6V2M14 46v-4M3 10L1 8M3 38l-2 2"/>`),
+  // song đao và cánh
+  songdao: svg('<path d="M44 3l1 7-25 25-7-7L37 4z"/><path d="M4 3l-1 7 15 15 7-7L11 4z"/><path d="M30 30l-3 3 8 8 3-3z"/><path d="M9 29l11 11-3 3-4-4-6 6-4-4 6-6-3-3zM39 32l4 4 3 8-8-3-3-4z"/>'),
+  enluon: svg(`<path d="M46 6c-10 1-17 5-22 12C17 15 9 15 2 18c8 1 14 4 18 9-1 6 0 12 3 18 2-7 5-12 10-16C39 23 43 15 46 6z"/><path ${S} stroke-width="3" d="M3 33h9M5 41h10"/>`),
+  nguyen: svg(`<path d="M46 3c-7 1-12 4-15 8-5-2-10-2-15 0 6 1 10 3 12 7-1 4 0 8 2 12 1-5 4-8 7-11 5-4 8-9 9-16z"/><path ${S} stroke-width="3.200" d="M3 14l16 20M19 14L3 34M26 34l10 11M36 34L26 45"/>`),
+  loccanh: svg(`<path d="M24 20C20 10 11 5 2 7c9 2 13 8 14 17zM24 28c4 10 13 15 22 13-9-2-13-8-14-17zM20 24C10 28 5 37 7 46c2-9 8-13 17-14zM28 24c10-4 15-13 13-22-2 9-8 13-17 14z"/><circle cx="24" cy="24" r="3.400"/>`),
+  ungkich: svg(`<path d="M24 38l-6-13L2 6l17 7 5 6 5-6L46 6 30 25z"/><path ${S} stroke-width="3" d="M24 41l-8 4M24 41l8 4M9 33l5 5M39 33l-5 5"/>`),
+  xetroi: svg(`<path d="M45 2L28 22l-3 4L5 46l14-24 4-5z"/><path d="M3 2l17 20 3 4 20 20-14-24-4-5z"/><path ${S} stroke-width="2.800" d="M24 3v6M24 39v6M3 24h6M39 24h6"/>`),
+  // súng trường của robot chạy bộ
+  xadan: svg(`<path d="M2 21h20v-4h4v4h6v5H20l-3 9h-6l2-9H8l-5 6z"/><path ${S} stroke-width="3" d="M36 23.500h10M35 16l8-5M35 31l8 5"/><path d="M13 6l6 3-6 3zM21 6l6 3-6 3zM5 6l6 3-6 3z" opacity=".75"/>`),
+  xuyen: svg(`<path d="M5 20h20l9 4-9 4H5z"/><path ${S} stroke-width="3.400" d="M28 7v9M28 32v9M38 10v28"/><path d="M36 21h6l5 3-5 3h-6z"/>`),
+  luudan: svg(`<path d="M16 20h16l3 6v11l-5 8H18l-5-8V26z"/><path d="M19 11h10v7H19z"/><path ${S} stroke-width="3" d="M30 12c6-1 9 3 8 9M19 13l-6-4"/>`),
+  luudan3: svg('<path d="M18 8h12l2 4v8l-3 5H19l-3-5v-8zM20 2h8v4h-8zM4 27h12l2 4v8l-3 5H5l-3-5v-8zM6 21h8v4H6zM32 27h12l2 4v8l-3 5H33l-3-5v-8zM34 21h8v4h-8z"/>'),
+  xuyenpho: svg(`<path d="M1 21.500h34v-5L47 24l-12 7.500v-5H1z"/><path d="M9 4h9v14H9zM22 8h8v10h-8zM9 30h9v14H9zM22 30h8v10h-8z" opacity=".75"/>`),
+  vukhuc: svg(`<circle cx="24" cy="24" r="5.500"/><path ${S} stroke-width="3.600" d="M10.500 32A16 16 0 0 1 24 8M37.500 16A16 16 0 0 1 24 40"/><path d="M22 2l9 6-9 6zM26 34l-9 6 9 6z"/><path ${S} stroke-width="2.600" d="M4 24H1M47 24h-3M8 8L6 6M42 42l-2-2M42 6l-2 2M6 42l2-2"/>`),
 };
 /** Con chuột với nút trái (0) hoặc phải (1) tô sáng. */
 export const MOUSE = i => `<svg viewBox="0 0 22 28" class="chuot" role="img" aria-label="Chuột ${i ? 'phải' : 'trái'}"><path d="${i ? 'M12 2.500c5 .5 8 4 8 9.500h-8z' : 'M10 2.500c-5 .5-8 4-8 9.500h8z'}" fill="#ffd91f"/><rect x="2" y="2" width="18" height="24" rx="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 2v10M2 12h18" stroke="currentColor" stroke-width="1.600"/></svg>`;

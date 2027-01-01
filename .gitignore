@@ -5,3 +5,17 @@ __pycache__/
 
 # Bản sao lưu của Blender
 *.blend1
+
+# Mô hình quái tải về, quá nặng để đưa lên git
+reference/quai_sao/
+reference/titan/
+
+# Tệp trung gian lúc dựng bản đồ, chạy lại script là có
+export/sao/
+export/dao/
+export/thanh/
+export/titan/
+
+# Mô hình gốc chưa nén: game chỉ tải bản .bin bên cạnh, nên giữ lại trên máy cho kho nhẹ
+game/data/*.glb
+!game/data/*_saber.glb
