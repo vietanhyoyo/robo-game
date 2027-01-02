@@ -19,6 +19,8 @@ export const HO = {
   vents: { ngoai: ['shin', .73, .41, -.1], trong: ['shin', .296, .3, -.372], de: ['foot', .376, .04, -.08], sau: ['tank', .286, 1.456, -.942] },
   guns: { phao: ['phao', .522, 1.223, .237], gian: ['pod', .294, 2.02, -.48], bung: ['spine', 0, 1.49, .3] },
   body: { mid: 12.4, chest: 14.2, eye: 16, tall: 20, far: 1.16, jog: .95, back: [.3, -.1, -.9] },
+  // Hết máu thì gục: robot này không có động tác Slam như những con kia, nên lấy khúc quỳ chống hai nắm đấm rồi gượng dậy của Pound. from: vào từ giây này; dài vừa đủ 2,6 giây nằm gục
+  fallen: { clip: 'Pound', rate: .42, from: .65 },
   ammo: {
     pha: { v: 430, len: 20, w: .62, col: [30, 14, 3], far: 360, thru: 0, boom: 9, trace: true, rung: .18, chay: .06, flash: 6, rays: 6, light: 1700, tint: [1, .55, .2], shell: true, stay: .06, sound: 'phaotay' },
     lien: { v: 480, len: 17, w: .42, col: [30, 13, 3], far: 320, thru: 2, hole: 3.4, flash: 4, rays: 3, light: 900, tint: [1, .55, .2], shell: true, stay: .045, sound: 'gat' },
