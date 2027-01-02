@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 import { HALF } from './material.js';
 import { SOON } from './mobs.js';
-import { Blader } from './song.js';
+import { Volter } from './dien.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = THREE.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = (a, b) => a + (b - a) * Math.random(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const F = 1 / 30;   // một khung hình của động tác
 const WHOLE = new Set(['beam', 'whirl', 'gatling', 'dive', 'roar']);   // chiêu chiếm cả người: trong lúc đó không ra đòn khác được
 const FW = [[1, .16, .08], [1, .62, .12], [.25, 1, .35], [.75, .25, 1], [.2, .75, 1], [1, .3, .6]];
 
-export class Fighter extends Blader {
+export class Fighter extends Volter {
   /** Nhận bộ chiêu và đặt lại từ đầu. */
-  arm(kit) { this.kit = kit; this.energy = kit.energy.start; this.vang = 0; this.cd = { e: 0, r: 0, guard: 0 }; this.rage = 0; this.lockM = null; this.vital = 0; this.slow = 1; this.pair = 0; this.pairT = 0; for (const w of this.waves ?? []) this.fxScene.remove(w.m); this.missiles = []; this.waves = []; this.bolts = []; this.brass = []; this.tia ??= this.fx.ray([1, .12, .7], [80, 40, 74], [.62, .1]); /* tia laze của chuột trái (guns.js) */ if (this.ray) this.fx.beam.visible = false; this.ray = null; this.clean(); }
+  arm(kit) { this.kit = kit; this.energy = kit.energy.start; this.vang = 0; this.cd = { e: 0, r: 0, guard: 0 }; this.rage = 0; this.lockM = null; this.vital = 0; this.slow = 1; this.pair = 0; this.pairT = 0; for (const w of this.waves ?? []) this.fxScene.remove(w.m); this.missiles = []; this.waves = []; this.bolts = []; this.brass = []; this.cracks = []; this.tia ??= this.fx.ray([1, .12, .7], [80, 40, 74], [.62, .1]); /* tia laze của chuột trái (guns.js) */ if (this.ray) this.fx.beam.visible = false; this.ray = null; this.armVolt(); this.clean(); }
   /** Bỏ mọi thứ đang dở của người vừa đánh; thứ đã bay đi (pháo, lưỡi khí) thì vẫn bay tiếp. */
   clean() {
     this.cease(); this.disband();
@@ -107,7 +107,7 @@ export class Fighter extends Blader {
   /** Ra một đòn theo số liệu C. foe: con phải đánh trúng; không có thì tự chọn. */
   strike(C, foe = null) {
     const G = this.rage > 0 && this.kit.ult.rage, hot = c => G ? { ...c, rate: c.rate * G.speed, dmg: c.dmg * G.dmg } : c, near = this.grip(C, foe); if (near) { C = C.near; foe = near; } C = hot(this.here(C)); if (C.land) C.land = hot(C.land); if (C.type === 'shot') return this.shoot(C, foe);
-    const A = this.kit.arc, rb = this.robot, m = foe && foe.hp > 0 ? foe : this.target(C.reach), cut = C.type === 'cut', r = m ? m.K.r * m.s + (cut ? A.stand + (C.pierce ? 3 : 0) : 5) : 0, lead = clamp((C.hit - C.from) * F / C.rate - .03, .07, .22); this.mark(m); this.foe = m; this.brk = null; if (C.safe) this.safe = Math.max(this.safe, C.safe);
+    const A = this.kit.arc, rb = this.robot, m = foe && foe.hp > 0 ? foe : this.target(C.reach), cut = C.type === 'cut', r = m ? m.K.r * m.s + (cut ? A.stand + (C.pierce ? 3 : 0) : C.gap ?? 5) : 0, lead = clamp((C.hit - C.from) * F / C.rate - .03, .07, .22); this.mark(m); this.foe = m; this.brk = null; if (C.safe) this.safe = Math.max(this.safe, C.safe);
     let d; if (C.land) { // trên không: lao tới chỗ đứng chếch phía trên con quái. Cú bổ (slam, quake) thì nhấc người lên rồi rơi cùng nhát chém xuống tận đất
       const h = m || cut ? null : this.city.ray(this.chest(), this.front(), 34), go = m ? this.perch(m, r) : this.front().multiplyScalar(h && !h.ground ? Math.max(0, h.t - 7) : C.step * lead), y0 = this.pos.y, f = this.city.floor(this.pos.x + go.x, y0 + 3, this.pos.z + go.z), down = !!(C.slam || C.quake), T = down ? Math.max(.07, (C.hit - C.from) * F / C.rate - .035) : lead; if (!m) go.y = Math.max(go.y, f + 4 - y0); if (!this.flies) go.y = Math.min(go.y, 0); /* không có động cơ thì không vọt lên được */ if (down) go.y = y0 - f < 17 ? f - y0 : go.y - 8;
       d = m ? m.p.clone().setY(m.p.y + 1).sub(this.chest()).normalize() : this.front(); const to = this.pos.clone().add(go); this.hover(go.lengthSq() > 9 ? go.clone().normalize() : d.clone()); this.lunge = { from: this.pos.clone(), to, T, t: T, down };
@@ -120,7 +120,7 @@ export class Fighter extends Blader {
   }
   /** Phát động tác của đòn C và cài các mốc. t: đổi bản giữa chừng thì vào từ khung này; done: đã chạm rồi, không đánh trúng thêm lần nữa. */
   swing(C, m, d, t = C.from, done = false, rate = C.rate) {
-    this.atk = 'strike'; this.C = C; this.done = done; const rb = this.robot, cut = C.type === 'cut', shot = C.type === 'shot', late = t > C.from, marks = [[C.next * F, () => { this.atk = null; this.chainT = this.kit.chain.rest; this.next(); }]]; if (shot) marks.push(...this.rounds(C, m, done)); else if (!done) marks.push([C.hit * F, () => { this.done = true; if (this.sky) this.sky.j = .4; if (rb.act?.c === rb.clips[C.clip]) rb.act.rate = C.rate; this.impact(C, m, d); }]);
+    this.atk = 'strike'; this.C = C; this.done = done; const rb = this.robot, cut = C.type === 'cut', shot = C.type === 'shot', late = t > C.from, marks = [[C.next * F, () => { this.atk = null; this.chainT = this.kit.chain.rest; this.next(); }]]; if (shot) marks.push(...this.rounds(C, m, done)); else if (!done) marks.push([C.hit * F, () => { this.done = true; if (this.sky) this.sky.j = .4; if (rb.act?.c === rb.clips[C.clip]) rb.act.rate = C.rate; this.impact(C, m, d); this.crackle(C, m); }]);
     if (C.land && (!shot || C.back)) marks.push([shot ? (C.hit + ((C.n ?? 1) - 1) * (C.every ?? 0) + 3) * F : Math.max(C.from, (cut ? C.on : C.hit - 4) - 1) * F, () => this.kick()]);   // chân duỗi: động cơ ở đế giày phụt mạnh; đòn bắn thì phụt ngay sau cú giật để ghìm người lại
     if (!cut) { if (!late && C.sound) this.sound.play(C.sound, .8); } else { const on = () => { this.trail.clear(); this.trail.want = 1; this.sound.play(C.sound, 1); if (!m && this.ground) this.lunge = { d: this.fwd(), t: .1, v: C.step }; }; if (t <= C.on) marks.push([C.on * F, on]); else this.trail.want = t < C.off ? 1 : 0; marks.push([C.off * F, () => { this.trail.want = 0; }]); }
     rb.play(C.clip, { rate, full: !!C.land || this.ground || !this.moving, twist: true, snap: late ? 60 : 0, from: t * F, marks: marks.sort((a, b) => a[0] - b[0]), end: () => { if (this.C === C) this.atk = null; rb.saberT = 0; this.trail.want = 0; } });
@@ -144,7 +144,7 @@ export class Fighter extends Blader {
       if (C.pierce) mk += this.skewer(C, a, set); if (C.round) k += this.mow(C.round); else if (C.wave !== false) for (const roll of C.rolls ?? [C.roll]) this.launch(a, { ...C, roll }, set); /* rolls: hai đao cùng chém thì hai lưỡi khí bắt chéo */ this.shake(C.slam ? .6 : .35); if (mk || k) { this.hit = C.stop ?? (C.heavy ? .09 : .045); this.sound.play(this.kit.thud, .7); } if (C.quake && this.ground) this.quake(this.pos.clone().addScaledVector(this.fwd(), 17), C, set);
       if (C.slam && this.ground) { const p = this.pos.clone().addScaledVector(this.fwd(), 15).setY(this.pos.y + 1); this.fx.ring(p, 20, .4, [12, 6, 2]); this.fx.dust(p, 6, 5, { up: 1.4, life: 2 }); this.sound.play('land', .6); }
     } else {
-      const p = this.robot.at(C.bone).addScaledVector(d, 3.5); mk = this.mobs.hit(p, C.r + 1.5, C.dmg, this.blow(C, d, set)); mk += this.sure(C, m, d, set); k = this.dest.blast(p, C.r, { dir: d, force: 30, debris: 16, burn: .1 });
+      const p = C.tip ? this.robot.muzzle(C.tip, 'L') : this.robot.at(C.bone).addScaledVector(d, 3.5); /* tip: đánh bằng đầu mũi khiên chứ không phải nắm đấm; gap: vì thế đứng cách nó xa hơn */ mk = this.mobs.hit(p, C.r + 1.5, C.dmg, this.blow(C, d, set)); mk += this.sure(C, m, d, set); k = this.dest.blast(p, C.r, { dir: d, force: 30, debris: 16, burn: .1 });
       this.fx.add(3, p, V(), .12, 5, 8, [13, 10, 6]); this.fx.sparks(p, 14, 42, [40, 22, 8]); this.fx.ring(V(p.x, this.pos.y, p.z), 22, .4, [1.2, 1.1, .9]);
       if (k || mk) { this.fx.add(4, p, V(), .3, 3, 20, [5, 4, 3]); this.hit = C.stop ?? .06; this.shake(C.push > 60 ? .7 : .5); this.sound.play('punch', 1); if (k) { this.sound.play('crash', .9); this.sound.play('glass', .8); } this.charge(k * .22); } else { this.shake(.12); this.sound.play('punch', .4); this.props.blast(p, 13, 26); }
       if (C.blast) { const rb = this.robot; this.after.push([F / C.rate, () => { if (this.robot === rb) this.contact(C, p, d); }]); }
@@ -168,7 +168,7 @@ export class Fighter extends Blader {
   // ---------------------------------------------------------------- né hoàn hảo, gạt đòn
   /** Né sát lúc quái đánh tới: cả phố chậm lại, chuột trái để phản kích. */
   perfect(m, eta = 0) {
-    if (m?.K.boss) m.spent = true; /* đòn của boss kéo dài: né được rồi thì cả đòn đó không trúng nữa */ if (this.vital > 0) return; const D = this.kit.dodge; this.evT = 0; this.vital = D.vital; this.counterT = D.counter; this.foeM = m ?? this.target(120); this.mark(this.foeM); if (m) m.warnT = 0; this.safe = Math.max(this.safe, D.vital + eta + .5); this.gain(D); this.mobs.breathe(1.6);
+    if (m) m.spent = true; /* né được rồi thì cả đòn đó không trúng nữa, dù nó kéo dài hay còn đang lấy đà */ if (this.vital > 0) return; const D = this.kit.dodge; this.evT = 0; this.vital = D.vital; this.counterT = D.counter; this.foeM = m ?? this.target(120); this.mark(this.foeM); if (m) m.warnT = 0; this.safe = Math.max(this.safe, D.vital + eta + .5); this.gain(D); this.mobs.breathe(1.6);
     this.sound.play('perfect', 1); this.fx.ring(this.pos, 26, .5, [3, 7, 16]); this.note?.('Né hoàn hảo', 'xanh');
   }
   /** Giơ vũ khí chờ gạt. Quái còn đang lấy đà thì thế giơ kéo dài vừa tới lúc đòn chạm. Chớp vàng thì gạt được, chớp đỏ thì phải né. */

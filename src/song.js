@@ -1,4 +1,4 @@
-// Song đao và cánh: vệt chém của hai tay, vệt mây ở đầu cánh, và những chiêu chỉ robot cầm hai đao mới có (mục `twin` của bộ chiêu). Lớp Fighter ở fight.js kế thừa lớp này.
+// Song đao và cánh: vệt chém của hai tay, vệt mây ở đầu cánh, và những chiêu chỉ robot cầm hai đao mới có (mục `twin` của bộ chiêu). Lớp Volter ở dien.js kế thừa lớp này.
 // Không có con số nào của robot nào ở đây: tầm, sát thương, khung chạm đều ở bộ chiêu, xem kits/ung.js.
 import * as THREE from 'three';
 import { Flocker } from './pheu.js';

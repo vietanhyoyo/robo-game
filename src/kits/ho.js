@@ -24,6 +24,7 @@ export const HO = {
     lien: { v: 480, len: 17, w: .42, col: [30, 13, 3], far: 320, thru: 2, hole: 3.4, flash: 4, rays: 3, light: 900, tint: [1, .55, .2], shell: true, stay: .045, sound: 'gat' },
     tl: { v: 210, col: [16, 6, 1.6], far: 420, thru: 0, boom: 13, rung: .3, chay: .15, flash: 5, rays: 4, light: 1900, tint: [1, .5, .2], puff: 4, stay: .05, sound: 'missile' },
     nang: { v: 200, col: [18, 7, 2], far: 420, thru: 0, boom: 21, rung: .6, flash: 9, rays: 9, light: 4200, tint: [1, .5, .2], puff: 9, stay: .05, sound: 'bazooka' },
+    thach: { v: 190, col: [26, 9, 2], far: 420, thru: 0, boom: 23, ball: 3.2, rung: .7, chay: 1, flash: 7, rays: 14, light: 9000, tint: [1, .48, .16], puff: 10, stay: .05, sound: 'bazooka' },
     bung: { col: [30, 12, 3], flash: 13, rays: 14, light: 7000, tint: [1, .5, .2], puff: 0, sound: 'phat' },
   },
   arc: { sure: 20 },
@@ -65,8 +66,14 @@ export const HO = {
   special: { name: 'Tên lửa', icon: 'tenlua', move: 'rockets', gun: 'gian', up: 74, ahead: 6, col: MAU, cd: 2.5, volleys: 1, size: 1.4, dmg: 58, daze: 10 },
   ex: { name: 'Mưa tên lửa', icon: 'mualua', move: 'rockets', gun: 'gian', up: 74, ahead: 6, col: MAU, volleys: 4, size: 1.4, dmg: 52, daze: 9, heavy: true, safe: .8 },
   hold: { name: 'Bão tên lửa', icon: 'baotenlua', move: 'gatling', gun: 'gian', ammo: 'tl', guns: ['gianR', 'gianL'], reach: 150, wait: .2, spin: .3, every: .1, time: 2.6, least: .5, rate: 1, speed: 15, soar: 28, spread: 6, dmg: 40, daze: 5.4, push: 18, back: 20, heavy: true, energy: 0, vang: 6 },
-  // R: nhảy vọt lên rồi lao xuống nện hai nắm đấm; chạm đất xong giàn trên lưng xả nốt (pods). Q: xả hết pháo và tên lửa từ khung open tới close, khung hit họng pháo ở bụng bắn tia xuyên phố
-  slam: { name: 'Sao băng', icon: 'saobang', cd: 9, dmg: 250, daze: 42, heavy: true, pods: { gun: 'gian', up: 74, ahead: 0, col: MAU, volleys: 2, size: 1.3, dmg: 26, daze: 4 } },
+  // R dưới đất và R trên không là hai chiêu khác hẳn, chung một giờ chờ; cả hai đều đứng yên tại chỗ, không nhảy, không lao tới.
+  //   Chấn địa: nện hai nắm đấm xuống đất, vết nứt chạy thẳng tới mục tiêu. from, far, gap: đất nổ từ mét nào tới mét nào, cách nhau bao nhiêu; near: bán kính quanh nắm đấm; r: nửa bề rộng vết nứt; speed: m/giây; burst: lửa phun ngược lên sau wait giây; flat: người không cúi ngửa theo mục tiêu
+  //   Thiên thạch: chụm hai pháo gom lửa (gather tới hit) rồi bắn một quả cầu lửa; sức giật hất người lộn ngược một vòng, khung brake động cơ chân hãm lại. duo, brake: xem bazooka ở guns.js
+  // Q: xả hết pháo và tên lửa từ khung open tới close, khung hit họng pháo ở bụng bắn tia xuyên phố
+  slam: {
+    name: 'Chấn địa', icon: 'chandia', move: 'pound', gun: 'phao', ammo: 'pha', flat: true, reach: 130, cd: 9, rate: 1.3, swing: 12, hit: 17, next: 36, from: 13, far: 140, gap: 15, speed: 300, near: 28, r: 15, dmg: 290, daze: 42, push: 80, heavy: true, safe: 1, stop: .1, shake: .7, vang: 20, burst: { wait: .42, dmg: 170, daze: 16 },
+    air: { name: 'Thiên thạch', icon: 'thienthach', move: 'bazooka', gun: 'phao', ammo: 'thach', duo: 2.1, low: true, reach: 170, rate: 1.35, gather: 9, hit: 21, at: [[21, 'R']], brake: 37, next: 42, dmg: 470, daze: 56, push: 130, heavy: true, raze: 38, back: 74, big: 1.5, safe: 1.2, stop: .08, vang: 60 },
+  },
   ult: {
     name: 'Hoả ngục', icon: 'phaobung', move: 'salvo', gun: 'bung', ammo: 'bung', reach: 170, safe: 3, rate: 1.25, open: 20, close: 54, hit: 62, next: 80, dmg: 720, daze: 80, push: 140, r: 16, hole: 11, far: 340, skim: 160, dip: 20, back: 56, stop: .09, shake: .8, w: 17, stay: .7, col: [1, .42, .08], core: [90, 56, 22],
     hail: { ammo: 'lien', guns: ['phaoR', 'phaoL'], every: 1.5, dmg: 15, daze: 1.6, push: 6 }, pods: { gun: 'gian', col: MAU, at: [24, 40], size: 1.35, dmg: 46, daze: 7 }, baz: { gun: 'gian', ammo: 'nang', at: [[28, 'L'], [36, 'R'], [44, 'L'], [52, 'R']], dmg: 78, daze: 9, push: 60, back: 10 },
@@ -74,5 +81,5 @@ export const HO = {
   },
   glow: [9, 3.2, .5], glowAt: 'ong', // nổi cuồng: các ống dẫn vàng quanh cổ, hông, tay rực lên
 
-  link: { time: 1.8, vang: 150, energy: 10, picks: [{ name: 'Sao băng', icon: 'saobang', move: 'slam', dmg: 420 }, { name: 'Bão tên lửa', icon: 'baotenlua', move: 'gatling', time: 1.5, dmg: 54 }] },
+  link: { time: 1.8, vang: 150, energy: 10, picks: [{ name: 'Chấn địa', icon: 'chandia', move: 'pound', dmg: 400, air: { name: 'Thiên thạch', icon: 'thienthach', move: 'bazooka', dmg: 600 } }, { name: 'Bão tên lửa', icon: 'baotenlua', move: 'gatling', time: 1.5, dmg: 54 }] },
 };
