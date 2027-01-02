@@ -11,7 +11,7 @@ const FW = [[1, .16, .08], [1, .62, .12], [.25, 1, .35], [.75, .25, 1], [.2, .75
 
 export class Fighter extends Blader {
   /** Nhận bộ chiêu và đặt lại từ đầu. */
-  arm(kit) { this.kit = kit; this.energy = kit.energy.start; this.vang = 0; this.cd = { e: 0, r: 0, guard: 0 }; this.rage = 0; this.lockM = null; this.vital = 0; this.slow = 1; this.pair = 0; this.pairT = 0; for (const w of this.waves ?? []) this.fxScene.remove(w.m); this.missiles = []; this.waves = []; this.bolts = []; this.brass = []; this.tia ??= this.fx.ray([1, .12, .7], [80, 40, 74], [.62, .1]); /* tia laze của chuột trái (guns.js) */ if (this.ray) this.fx.beam.visible = false; this.ray = null; this.clean(); }
+  arm(kit) { this.kit = kit; this.energy = kit.energy.start; this.vang = 0; this.cd = { e: 0, r: 0, guard: 0 }; this.rage = 0; this.lockM = null; this.vital = 0; this.slow = 1; this.pair = 0; this.pairT = 0; for (const w of this.waves ?? []) this.fxScene.remove(w.m); this.missiles = []; this.waves = []; this.bolts = []; this.brass = []; this.cracks = []; this.tia ??= this.fx.ray([1, .12, .7], [80, 40, 74], [.62, .1]); /* tia laze của chuột trái (guns.js) */ if (this.ray) this.fx.beam.visible = false; this.ray = null; this.clean(); }
   /** Bỏ mọi thứ đang dở của người vừa đánh; thứ đã bay đi (pháo, lưỡi khí) thì vẫn bay tiếp. */
   clean() {
     this.cease(); this.disband();
@@ -168,7 +168,7 @@ export class Fighter extends Blader {
   // ---------------------------------------------------------------- né hoàn hảo, gạt đòn
   /** Né sát lúc quái đánh tới: cả phố chậm lại, chuột trái để phản kích. */
   perfect(m, eta = 0) {
-    if (m?.K.boss) m.spent = true; /* đòn của boss kéo dài: né được rồi thì cả đòn đó không trúng nữa */ if (this.vital > 0) return; const D = this.kit.dodge; this.evT = 0; this.vital = D.vital; this.counterT = D.counter; this.foeM = m ?? this.target(120); this.mark(this.foeM); if (m) m.warnT = 0; this.safe = Math.max(this.safe, D.vital + eta + .5); this.gain(D); this.mobs.breathe(1.6);
+    if (m) m.spent = true; /* né được rồi thì cả đòn đó không trúng nữa, dù nó kéo dài hay còn đang lấy đà */ if (this.vital > 0) return; const D = this.kit.dodge; this.evT = 0; this.vital = D.vital; this.counterT = D.counter; this.foeM = m ?? this.target(120); this.mark(this.foeM); if (m) m.warnT = 0; this.safe = Math.max(this.safe, D.vital + eta + .5); this.gain(D); this.mobs.breathe(1.6);
     this.sound.play('perfect', 1); this.fx.ring(this.pos, 26, .5, [3, 7, 16]); this.note?.('Né hoàn hảo', 'xanh');
   }
   /** Giơ vũ khí chờ gạt. Quái còn đang lấy đà thì thế giơ kéo dài vừa tới lúc đòn chạm. Chớp vàng thì gạt được, chớp đỏ thì phải né. */

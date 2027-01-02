@@ -106,10 +106,10 @@ export class Mobs {
 
   // ---------------------------------------------------------------- lượt đánh: mỗi lúc chỉ một con được vào đánh, xong thì cả đàn nghỉ một nhịp cho người chơi phản công
   breathe(t) { this.rest = Math.max(this.rest, t); }
-  can(m, alt) { return m.K.boss || m.kind === 'nhen' ? alt < 46 : m.kind === 'ret' ? alt < 72 : alt < 150; }
+  can(m, alt) { return m.K.boss ? alt < 110 : m.kind === 'nhen' ? alt < 46 : m.kind === 'ret' ? alt < 72 : alt < 150; }
   turn(dt, P) {
     this.rest -= dt; const d = this.duty; if (d) { if (d.hp <= 0 || d.gone || d.state !== 'hunt' || !(d.mad > 0)) this.duty = null; else if ((this.dutyT -= dt) < 0) { d.cd = d.cd2 = R(1, 2); this.duty = null; this.breathe(.4); } }
-    if (this.duty || this.rest > 0 || P.down > 0 || this.list.some(m => m.hp > 0 && /wind|leap|bite|pinch|spit|tail|stomp|beam|reel|roar|charge|dive/.test(m.state))) return;
+    if (this.duty || this.rest > 0 || P.down > 0 || this.list.some(m => m.hp > 0 && /wind|leap|bite|pinch|spit|tail|stomp|beam|reel|roar|charge|dive|rush|blast|claw/.test(m.state))) return;
     const l = P.look(V()), h = Math.hypot(l.x, l.z) || 1; let b = null, bs = 1e9; for (const m of this.list) { if (m.hp <= 0 || !(m.mad > 0) || m.state !== 'hunt' || Math.min(m.cd, m.kind === 'nhen' || m.K.boss ? 99 : m.cd2) > 0) continue; const x = m.p.x - P.pos.x, z = m.p.z - P.pos.z, d = Math.hypot(x, z); if (d > (m.K.boss ? 360 : 130) || !this.can(m, P.pos.y - m.y)) continue; const sc = d - (m.K.boss ? 90 : 0) + ((x * l.x + z * l.z) / (h * (d || 1)) < .35 ? 70 : 0) + Math.random() * 25; if (sc < bs) { bs = sc; b = m; } } // ưu tiên con đang ở trước mặt người chơi
     if (b) { this.duty = b; this.dutyT = 5; }
   }
@@ -148,7 +148,7 @@ export class Mobs {
     m.done = true; m.flash = 1; m.dz = m.brk > 0 ? m.dz : Math.min(m.K.daze, m.dz + daze); m.cd = Math.max(m.cd, 2.4); m.cd2 = Math.max(m.cd2, 3); this.breathe(2); this.onHit?.(m);
     if (m.state === 'leap') { m.a.copy(m.p); m.b.copy(m.p).addScaledVector(d, 24); m.b.y = this.city.floor(m.b.x, 4, m.b.z) + m.K.h * m.s; m.t = 0; m.T = .5; m.hgt = 7; } else { m.kb = d.clone().multiplyScalar(m.kind === 'cap' ? 26 : 52); this.stun(m, 1.7); }
   }
-  set(m, s) { m.state = s; m.t = 0; if (s === 'wind') m.cue = false; }
+  set(m, s) { m.state = s; m.t = 0; if (s === 'wind') m.cue = m.spent = false; }
   floor(m) { return this.city.floor(m.p.x, m.y + 5, m.p.z); }
   crawl(m, x, z, dt, v, turn = 1) {
     const dx = x - m.p.x, dz = z - m.p.z, dy = wrap(Math.atan2(dx, dz) - m.yaw), tr = m.K.turn * turn * dt; m.yaw = wrap(m.yaw + clamp(dy, -tr, tr)); m.v = damp(m.v, v * clamp(Math.cos(dy) * 1.2, .22, 1), 6, dt); const st = m.v * dt, r = m.K.r * .75, sx = Math.sin(m.yaw), sz = Math.cos(m.yaw), nx = m.p.x + sx * st, nz = m.p.z + sz * st, hit = (a, b) => this.city.cellAt(a + sx * r, m.y + 2.5, b + sz * r) || this.city.cellAt(a, m.y + 2.5, b); let ok = true;

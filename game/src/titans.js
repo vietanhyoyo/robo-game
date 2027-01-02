@@ -6,6 +6,7 @@ import { KINDS, SOON } from './mobs.js';
 import { Dinos } from './dinos.js';
 import { Aliens } from './aliens.js';
 import { glb } from './load.js';
+import { LIMB, tipOf, pull, release } from './strike.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a, b) => a + (b - a) * Math.random(), clamp = THREE.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = a => a[Math.random() * a.length | 0], FPS = 30;
 const P1 = V(), P2 = V(), P3 = V(), M4 = new THREE.Matrix4(), FR = new THREE.Frustum(), SPH = new THREE.Sphere(), HOI = [.86, .86, .87], SET = [34, 27, 9];   // HOI: màu hơi nước; SET: màu sét
 
@@ -14,15 +15,15 @@ const BODY = { r: 6, s: [1, 1], h: 0, ich: [.60, .24, .20], glow: [30, 9, 5], de
 const A0 = (clip, o) => ({ clip, up: 14, hit: 20, end: 42, reach: 18, high: 24, t: .85, ...o });
 export const TITAN = {
   tt_tiencong: { ...BODY, name: 'Titan Tiến Công', tall: 30, hp: 3300, daze: 290, brk: 6, links: 2, dmg: 12, pt: 6500, walk: 11, run: 38, turn: 1.7, heft: 10, size: 9, moves: ['leap', 'slam', 'claw'],
-    claw: A0('Claw', { then: 'claw2' }), claw2: A0('Claw2', { t: .8 }), slam: A0('Slam', { high: 8, t: 1, quake: 32, red: true }), leap: A0('Leap', { roi: 20, cham: 38, end: 54, min: 40, max: 104, high: 46, t: .9, red: true }) },
+    claw: A0('Claw', { t: .7, then: 'claw2' }), claw2: A0('Claw2', { t: .6, then: 'claw3' }), claw3: A0('Claw3', { t: .6 }), slam: A0('Slam', { high: 8, t: .8, quake: 32, red: true }), leap: A0('Leap', { roi: 20, cham: 38, end: 54, min: 40, max: 104, high: 46, t: .72, red: true }) },
   tt_ham: { ...BODY, name: 'Titan Hàm', tall: 24, hp: 1700, daze: 170, brk: 4.5, links: 1, dmg: 9, pt: 3400, walk: 12, run: 50, turn: 2.4, heft: 5, size: 8, legs: 4, call: 'rit_titan', down: 30, moves: ['leap', 'bite', 'claw'],
-    claw: A0('Claw', { t: .8, high: 18, then: 'claw2' }), claw2: A0('Claw2', { t: .78, high: 18 }), bite: A0('Bite', { t: .8, high: 16 }), leap: A0('Leap', { roi: 19, cham: 37, end: 54, min: 30, max: 96, high: 58, t: .85, red: true }) },
+    claw: A0('Claw', { t: .66, high: 18, then: 'claw2' }), claw2: A0('Claw2', { t: .6, high: 18, then: 'bite' }), bite: A0('Bite', { t: .64, high: 16 }), leap: A0('Leap', { roi: 19, cham: 37, end: 54, min: 30, max: 96, high: 58, t: .66, red: true }) },
   tt_bua: { ...BODY, name: 'Titan Búa Chiến', tall: 32, hp: 5200, daze: 360, brk: 6, links: 2, dmg: 14, pt: 9000, walk: 10, run: 30, turn: 1.4, heft: 13, size: 10, ich: [.72, .72, .76], glow: [14, 20, 32], moves: ['spike', 'slam', 'claw'],
-    claw: A0('Claw', { t: .95, high: 22, then: 'claw2', reach: 30 }), claw2: A0('Claw2', { t: .85, high: 22, reach: 30 }), slam: A0('Slam', { high: 9, t: 1.1, quake: 38, red: true }), spike: A0('Spike', { min: 36, max: 135, high: 130, t: 1, red: true }) },
+    claw: A0('Claw', { t: .78, high: 22, then: 'claw2', reach: 30 }), claw2: A0('Claw2', { t: .66, high: 22, then: 'slam', reach: 30 }), slam: A0('Slam', { high: 9, t: .86, quake: 38, red: true }), spike: A0('Spike', { min: 36, max: 135, high: 130, t: .78, red: true }) },
   tt_giap: { ...BODY, name: 'Titan Thiết Giáp', tall: 34, hp: 5600, daze: 400, brk: 7, links: 3, dmg: 15, pt: 10500, walk: 9, run: 28, rush: 46, turn: 1.15, heft: 18, size: 11, armor: .55, ich: [.55, .44, .30], glow: [32, 20, 7], moves: ['charge', 'slam', 'claw'],
-    claw: A0('Claw', { t: .95, high: 24, then: 'claw2' }), claw2: A0('Claw2', { t: .85, high: 24 }), slam: A0('Slam', { high: 9, t: 1.1, quake: 36, red: true }), charge: A0('Gear', { min: 42, max: 165, high: 17, t: 1.1, red: true }) },
-  tt_daihinh: { ...BODY, name: 'Titan Đại Hình', chief: true, big: 3, tall: 140, hp: 30000, daze: 1300, brk: 9, links: 3, dmg: 20, pt: 80000, show: 460, walk: 16, run: 16, turn: .34, heft: 400, size: 22, call: 'gam_daihinh', down: 90, glow: [40, 9, 3], ich: [.66, .22, .16], moves: ['steam', 'stomp', 'sweep', 'slam', 'kick'],
-    kick: A0('Kick', { reach: 62, high: 44, t: 1.5, rad: 24 }), sweep: A0('Sweep', { reach: 66, high: 28, t: 1.6 }), slam: A0('Slam', { reach: 50, high: 26, t: 1.7, quake: 46, red: true }), stomp: A0('Stomp', { reach: 20, high: 26, t: 1.4, quake: 52, red: true }), steam: A0('Steam', { high: 135, t: 1.9, rad: 86, tat: 80, red: true }) },
+    claw: A0('Claw', { t: .8, high: 24, then: 'claw2' }), claw2: A0('Claw2', { t: .66, high: 24, then: 'slam' }), slam: A0('Slam', { high: 9, t: .86, quake: 36, red: true }), charge: A0('Gear', { min: 42, max: 165, high: 17, t: .85, red: true }) },
+  tt_daihinh: { ...BODY, name: 'Titan Đại Hình', chief: true, big: 3, tall: 140, hp: 30000, daze: 1300, brk: 9, links: 3, dmg: 20, pt: 80000, show: 460, walk: 16, run: 16, turn: .46, heft: 400, size: 22, call: 'gam_daihinh', down: 90, glow: [40, 9, 3], ich: [.66, .22, .16], moves: ['steam', 'stomp', 'sweep', 'slam', 'kick'],
+    kick: A0('Kick', { reach: 62, high: 44, t: 1.2, rad: 24 }), sweep: A0('Sweep', { reach: 66, high: 28, t: 1.3 }), slam: A0('Slam', { reach: 50, high: 26, t: 1.35, quake: 46, red: true }), stomp: A0('Stomp', { reach: 20, high: 26, t: 1.15, quake: 52, red: true }), steam: A0('Steam', { high: 135, t: 1.6, rad: 86, tat: 80, red: true }) },
 };
 Object.assign(KINDS, TITAN);
 
@@ -31,7 +32,9 @@ export const TWAVES = [
 ];
 const PAUSE = 7, HARDER = .1, ORDER = ['tt_daihinh', 'tt_tiencong', 'tt_ham', 'tt_bua', 'tt_giap'], HUGE = /^(kick|sweep|slam|stomp|steam)$/;
 const FOOT = [38, 15]; // chỗ bàn chân trái Đại Hình giậm xuống: trước mặt, lệch trái (đo từ động tác Stomp)
-const BUSY = /^(wind|bite|claw2?|slam|tail|leap|spit|dive|charge|spike|kick|sweep|stomp|steam|gate)$/;
+const BUSY = /^(wind|bite|claw[23]?|slam|tail|leap|spit|dive|charge|spike|kick|sweep|stomp|steam|gate)$/;
+// Nhịp của đòn: co người xong trong COIL giây rồi ghìm căng, hết giờ lấy đà thì bung. Đại Hình nặng hơn nên động tác được tua nhanh: lúc vung, lúc thu về
+const COIL = .25, MELEE = /^(claw[23]?|bite)$/, HEAVE = 1.6, BACK = 1.35, ease = u => 1 - (1 - clamp(u, 0, 1)) ** 3, soft = u => (u = clamp(u, 0, 1)) * u * (3 - 2 * u);
 
 /** Sét vàng đánh xuống chỗ titan hoá hình: mấy khúc gấp khúc nối nhau, chớp tắt vài lần rồi mất. */
 class Bolt {
@@ -42,20 +45,22 @@ class Bolt {
 }
 
 export class Titans extends Aliens {
-  constructor(g) { super(g); this.waves = TWAVES; this.sum = TWAVES.map(w => Object.values(w[1]).reduce((a, b) => a + b)); this.calls = [[.66, { tt_tiencong: 1, tt_ham: 2 }], [.33, { tt_giap: 1, tt_ham: 1 }]].map(c => ({ at: c[0], who: c[1], used: false })); this.intro = null; this.begun = false; this.bolts = [new Bolt(this.fx), new Bolt(this.fx)]; this.spikes = []; }
+  constructor(g) { super(g); this.waves = TWAVES; this.sum = TWAVES.map(w => Object.values(w[1]).reduce((a, b) => a + b)); this.calls = [[.66, { tt_tiencong: 1, tt_ham: 2 }], [.33, { tt_giap: 1, tt_ham: 1 }]].map(c => ({ at: c[0], who: c[1], used: false })); this.intro = null; this.begun = false; this.bolts = [new Bolt(this.fx), new Bolt(this.fx)]; this.spikes = []; this.ahead = .85; this.gust = this.fx.trail(40, [.5, .47, .43]); }
   get alive() { return this.list.filter(m => m.hp > 0 && !m.ghost); }
   get done() { return Math.min(1, super.done); }
   /** Tải Đại Hình trước vì nó mở màn, rồi tới bốn loài kia và bộ gai. */
   async fetch(warm) {
     const num = await fetch('data/titan.json').then(r => r.json()).catch(e => { console.warn('Không nạp được số đo titan', e); return {}; }); glb('data/tt_phu.bin', 'low').then(async g => { this.props.adopt(g); await warm(); }).catch(e => console.warn('Không nạp được gai', e));
-    for (const k of ORDER) try { this.learn(k, await glb(`data/${k}.bin`, 'low')); this.fit(KINDS[k], num[k] ?? {}, this.models[k]); await warm(); const lack = ['Idle', 'Walk', 'Roar', 'Rise', 'Hurt', 'Stun', 'Die'].filter(c => !this.models[k].clips[c]); if (lack.length) console.warn(k + ' thiếu động tác ' + lack.join(', ')); if (lack.includes('Idle') || lack.includes('Walk') || lack.includes('Die')) throw new Error('chưa đủ động tác để ra trận'); this.models[k].ready = true; } catch (e) { console.warn('Không nạp được ' + k, e); } this.full = true;
+    for (const k of ORDER) try { this.learn(k, await glb(`data/${k}.bin`, 'low')); this.fit(KINDS[k], num[k] ?? {}, this.models[k]); this.span0(k); await warm(); const lack = ['Idle', 'Walk', 'Roar', 'Rise', 'Hurt', 'Stun', 'Die'].filter(c => !this.models[k].clips[c]); if (lack.length) console.warn(k + ' thiếu động tác ' + lack.join(', ')); if (lack.includes('Idle') || lack.includes('Walk') || lack.includes('Die')) throw new Error('chưa đủ động tác để ra trận'); this.models[k].ready = true; } catch (e) { console.warn('Không nạp được ' + k, e); } this.full = true;
   }
   /** Chép số đo của động tác vào bảng đòn; đòn nào chưa có động tác thì bỏ khỏi danh sách. */
   fit(K, J, M) {
-    if (J.cao) K.tall = J.cao; if (J.Walk) K.walk = J.Walk.v ?? K.walk; if (J.Run) K.run = J.Run.v ?? K.run; else if (J.Walk) K.run = K.walk; if (J.Charge?.v) K.rush = J.Charge.v; K.steps = {}; for (const n of ['Walk', 'Run', 'Charge']) if (J[n]?.buoc) K.steps[n] = J[n].buoc; if (J.Die?.cham) K.down = J.Die.cham; K.peek = J.Peek; K.roarAt = J.Roar?.ha;
-    for (const n of ['claw', 'claw2', 'slam', 'bite', 'leap', 'charge', 'spike', 'kick', 'sweep', 'stomp', 'steam']) { const A = K[n], j = A && J[A.clip]; if (!j) continue; A.up = j.up ?? j.het; A.hit = j.hit ?? j.cham ?? j.het; A.end = j.het; if (j.tam && !A.own) A.reach = j.tam; if (j.roi) A.roi = j.roi; if (j.cham) A.cham = j.cham; if (j.tat) A.tat = j.tat; }
-    K.moves = K.moves.filter(n => M.clips[K[n].clip] && (n !== 'charge' || M.clips.Charge)); for (const n of ['claw', 'bite']) if (K[n]?.then && !M.clips[K[K[n].then].clip]) K[n].then = null; K.near = Math.min(...K.moves.filter(n => /claw|bite|kick/.test(n)).map(n => K[n].reach), 60);
+    if (J.cao) K.tall = J.cao; if (J.Walk) K.walk = J.Walk.v ?? K.walk; if (J.Run) K.run = J.Run.v ?? K.run; else if (J.Walk) K.run = K.walk; if (J.Charge?.v) K.rush = J.Charge.v; K.steps = {}; for (const n of ['Walk', 'Run', 'Charge', 'Dash']) if (J[n]?.buoc) K.steps[n] = J[n].buoc; if (J.Die?.cham) K.down = J.Die.cham; K.peek = J.Peek; K.roarAt = J.Roar?.ha;
+    for (const n of ['claw', 'claw2', 'claw3', 'slam', 'bite', 'leap', 'charge', 'spike', 'kick', 'sweep', 'stomp', 'steam']) { const A = K[n], j = A && J[A.clip]; if (!j) continue; A.up = j.up ?? j.het; A.hit = j.hit ?? j.cham ?? j.het; A.end = j.het; if (j.tam && !A.own) A.reach = j.tam; if (j.roi) A.roi = j.roi; if (j.cham) A.cham = j.cham; if (j.tat) A.tat = j.tat; }
+    K.moves = K.moves.filter(n => M.clips[K[n].clip] && (n !== 'charge' || M.clips.Charge)); K.dash = J.Dash?.v ?? K.run; K.gait = M.clips.Dash ? 'Dash' : 'Run'; for (const n of ['claw', 'claw2', 'bite']) if (K[n]?.then && !M.clips[K[K[n].then].clip]) K[n].then = null; K.near = Math.min(...K.moves.filter(n => /claw|bite|kick/.test(n)).map(n => K[n].reach), 60);
   }
+  /** Đo một lần: lúc chạm thì nắm đấm (bàn chân, hàm, đầu búa) cách gốc bao xa, lệch trái phải bao nhiêu. Nhờ vậy titan biết phải đứng đâu, xoay bao nhiêu cho trúng. */
+  span0(k) { const K = KINDS[k], b = this.stock[k][0]; for (const n in LIMB[k] ?? {}) { const A = K[n], a = A && b.act[A.clip]; if (!a) continue; a.a.enabled = true; a.a.paused = false; a.a.time = A.hit / FPS; a.a.setEffectiveWeight(1); b.mixer.update(0); b.outer.position.set(0, 0, 0); b.outer.rotation.set(0, 0, 0); b.outer.updateMatrixWorld(true); const p = tipOf(b, k, n, P1); if (p) { A.go = Math.hypot(p.x, p.z); A.off = Math.atan2(p.x, p.z); A.ty = p.y; } a.a.enabled = false; a.a.setEffectiveWeight(0); } }
   /** Ban ngày nên không cần viền sáng như quái hành tinh. Chân Đại Hình tính là thân để robot đứng dưới đất ngắm và đánh được. */
   body0(kind) { if (kind === 'tt_daihinh') for (const q of this.models[kind].balls) if (/^(thigh|shin|meta|toe|hand|fore)/.test(q.b)) q.tag = 'body'; const b = Dinos.prototype.body0.call(this, kind); b.lit = []; b.outer.traverse(q => { if (q.isMesh && q.material.emissiveMap) b.lit.push([q.material, q.material.emissiveIntensity]); }); return b; }
 
@@ -103,11 +108,11 @@ export class Titans extends Aliens {
   turn(dt, P) {
     this.rest -= dt; const d = this.duty; if (d) { if (d.hp <= 0 || d.gone || d.state !== 'hunt' || P.down > 0) this.duty = null; else if ((this.dutyT -= dt) < 0) { d.cd = R(.6, 1.2); this.duty = null; } }
     if (this.duty || this.rest > 0 || P.down > 0 || this.list.some(m => m.hp > 0 && BUSY.test(m.state) && !(m.state === 'leap' && m.act === 'hop'))) return; const l = P.look(P3), h = Math.hypot(l.x, l.z) || 1; let b = null, bs = 1e9;
-    for (const m of this.list) { if (m.hp <= 0 || m.ghost || m.state !== 'hunt' || m.cd > 0 || !this.can(m, P.pos.y - m.y)) continue; const x = m.p.x - P.pos.x, z = m.p.z - P.pos.z, q = Math.hypot(x, z); if (q > (m.K.chief ? 260 : 190)) continue; const s = q + ((x * l.x + z * l.z) / (h * (q || 1)) < .35 ? 45 : 0) + Math.random() * 40 - (m.K.chief ? 60 : 0) + (this.last === m ? 30 : 0); if (s < bs) { bs = s; b = m; } } if (b) { this.duty = this.last = b; this.dutyT = b.K.chief ? 9 : 6; }
+    for (const m of this.list) { if (m.hp <= 0 || m.ghost || m.state !== 'hunt' || m.cd > 0 || !this.can(m, P.pos.y - m.y)) continue; const x = m.p.x - P.pos.x, z = m.p.z - P.pos.z, q = Math.hypot(x, z); if (q > (m.K.chief ? 260 : 190)) continue; const s = q + ((x * l.x + z * l.z) / (h * (q || 1)) < .35 ? 45 : 0) + Math.random() * 25 - (m.K.chief ? 60 : 0) + (this.last === m ? 30 : 0); if (s < bs) { bs = s; b = m; } } if (b) { this.duty = this.last = b; this.dutyT = b.K.chief ? 9 : 6; }
   }
   can(m, alt) { return !m.ghost && m.K.moves.length > 0 && alt < Math.max(...m.K.moves.map(n => m.K[n].high)); }
   /** Chỗ hiện chớp: bộ phận sắp đánh, nhưng không cao quá tầm mắt người đang đứng dưới chân titan. */
-  from(m) { const n = { kick: 'meta_R', stomp: 'meta_L', sweep: 'hand_R', slam: 'hand_R', claw: 'hand_R', claw2: m.kind === 'tt_bua' ? 'hand_R' : 'hand_L', spike: 'hand_L', charge: 'clav_R', steam: 'spine1' }[m.act], b = n && m.b.bone(n), q = (m.cueAt ??= V()); if (b) b.getWorldPosition(q); else q.copy(m.head ?? m.p); const P = this.P.pos, d = Math.hypot(q.x - P.x, q.z - P.z); q.y = Math.min(q.y, P.y + 12 + d * .34); return q; }
+  from(m) { const n = { kick: 'meta_R', stomp: 'meta_L', sweep: 'hand_R', slam: 'hand_R', claw: 'hand_R', claw2: m.kind === 'tt_bua' ? 'hand_R' : 'hand_L', claw3: 'meta_L', spike: 'hand_L', charge: 'clav_R', steam: 'spine1' }[m.act], b = n && m.b.bone(n), q = (m.cueAt ??= V()); if (b) b.getWorldPosition(q); else q.copy(m.head ?? m.p); const P = this.P.pos, d = Math.hypot(q.x - P.x, q.z - P.z); q.y = Math.min(q.y, P.y + 12 + d * .34); return q; }
 
   // ---------------------------------------------------------------- bị đánh
   /** Giáp còn nguyên thì đòn nào cũng giảm phân nửa. Đánh từ sau lưng, ngang tầm gáy thì đau gấp rưỡi. */
@@ -131,11 +136,15 @@ export class Titans extends Aliens {
     if (m.hp <= 0 || m.ghost || m.act === 'hop') return 9; const wind = m.state === 'wind', a = wind ? m.act : m.state, K = m.K, A = K[a], w = wind ? Math.max(0, m.wt - m.t) : 0, dx = P.pos.x - m.o.x, dz = P.pos.z - m.o.z, d = Math.hypot(dx, dz), alt = P.pos.y - m.y;
     if (a === 'spike' || this.spikes.some(s => s.m === m && !s.out)) { let t = 9; for (const s of this.spikes) if (s.m === m && !s.out && !s.v.hit && Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < s.r + 6 && P.pos.y - s.y < s.h) t = Math.min(t, s.t); for (const s of this.shots) if (s.m === m) t = Math.min(t, this.incoming(s, P)); if (t < 9 || a !== 'spike' || !wind && m.hitS) return t; return w + Math.max(0, (A.hit - A.up) / FPS - (wind ? 0 : m.t)) + (alt > 20 ? clamp(d / 95, .25, 1.6) : .3 + d / 150); }
     if (!A || !wind && m.done) return 9; if (a === 'charge') { if (alt > A.high) return 9; if (wind) return w + Math.max(0, d - 16) / (K.rush * .85); const s = Math.sin(m.yaw), c = Math.cos(m.yaw), go = dx * s + dz * c, off = Math.abs(dx * c - dz * s), near = Math.max(0, -(P.vel.x * s + P.vel.z * c)); return go < 2 || off > 14 + go * .2 ? 9 : Math.max(0, go - 15) / Math.max(20, m.v + near); }
-    if (K.chief && HUGE.test(a)) return this.struck(m, a, P) ? w + Math.max(0, (A.hit - A.up) / FPS - (wind ? 0 : m.t)) : 9; return super.eta(m, P);
+    if (K.chief && HUGE.test(a)) return this.struck(m, a, P) ? w + Math.max(0, (A.hit - A.up) / FPS / HEAVE - (wind ? 0 : m.t)) : 9; if (wind && m.dash) return alt > A.high + 3 ? 9 : w + (A.hit - A.up) / FPS; return super.eta(m, P);
   }
+  /** Chọn đòn: gom mọi đòn dùng được lúc này rồi bốc thăm có trọng số, đòn vừa đánh xong thì ít khi lặp lại. */
   choose(m, d, ang, alt) {
-    const K = m.K, q = Math.abs(ang); if (K.chief) return this.fancy(m, d, q, alt); for (const n of K.moves) { const A = K[n]; if (n === 'charge') { if (m.cd2 <= 0 && d > A.min && d < A.max && q < .4 && alt < A.high && this.sees(m)) return n; } else if (n === 'spike' && m.cd2 <= 0 && d > (alt > 20 ? 20 : A.min) && d < A.max && q < .6 && (alt > 20 || Math.random() < .05)) return n; }
-    return super.choose({ o: m.o, v: m.v, cd2: m.cd2, K: K.plain ??= Object.assign(Object.create(K), { moves: K.moves.filter(n => n !== 'charge' && n !== 'spike') }) }, d, ang, alt);
+    const K = m.K, q = Math.abs(ang), L = []; if (K.chief) return this.fancy(m, d, q, alt); let sum = 0; const add = (n, w) => { if (n === m.past) w *= .35; L.push([n, w]); sum += w; };
+    for (const n of K.moves) { const A = K[n], ready = m.cd2 <= 0, mid = d > A.min && d < A.max; if (alt > A.high + (n === 'slam' ? 4 : 0)) continue;
+      if (n === 'charge') { if (ready && mid && q < .5 && this.sees(m)) add(n, 3); } else if (n === 'spike') { if (ready && d > (alt > 20 ? 20 : A.min) && d < A.max && q < .7) add(n, alt > 20 ? 4 : 1.3); } else if (n === 'leap') { if (ready && mid && q < .6) add(n, alt > 18 ? 4 : 1.5); }
+      else if (n === 'slam') { if (ready && d < A.quake - 9) add(n, .8); } else if (q < .8 && (d < A.go + 9 || n === 'claw' && d < 92 && q < .6 && this.sees(m))) add(n, n === 'bite' ? 1.4 : 3); }
+    let r = Math.random() * sum; for (const [n, w] of L) if ((r -= w) <= 0) return n; return null;
   }
   /** Giữa nó và robot không có tường lớn. */
   sees(m) { const C = this.city, P = this.P.pos, d = Math.hypot(P.x - m.o.x, P.z - m.o.z); for (let t = 12; t < d; t += 14) if (C.walled(m.o.x + (P.x - m.o.x) * t / d, m.o.z + (P.z - m.o.z) * t / d, 6)) return false; return true; }
@@ -143,7 +152,56 @@ export class Titans extends Aliens {
   fancy(m, d, q, alt) {
     const K = m.K, L = []; for (const n of K.moves) { const A = K[n]; if (n === m.past && Math.random() < .75 || alt > A.high) continue; if (n === 'steam') { if (this.time - (m.puff ?? -99) > (alt > 30 ? 8 : 17) && d < A.rad - 12) L.push(n, ...(alt > 30 || d < 24 ? [n, n] : [])); continue; } if (n === 'stomp') { if (d < 30 || d < 74 && q < .9) L.push(n); continue; } if (q > (n === 'sweep' ? .9 : .5)) continue; if (n === 'slam' ? d > 22 && d < A.reach + 26 : n === 'kick' ? d < A.reach + 2 : d > 20 && d < A.reach + 2) L.push(n); } return L.length ? pick(L) : null;
   }
-  windup(m, act, t, calm) { if (act === 'steam') m.puff = this.time; m.past = act; super.windup(m, act, t, calm); if (m.K.chief) { this.breathe(t + R(1.2, 2)); this.sound('gam_daihinh', m.p, .5); } }
+  /** Bắt đầu lấy đà. calm = 0: đòn nối trong chuỗi. Robot còn xa thì đòn tay lấy đà ngay trong lúc lao tới. */
+  windup(m, act, t, calm = 1) {
+    const K = m.K, A = K[act], x = m.o.x - this.P.pos.x, z = m.o.z - this.P.pos.z, d = Math.hypot(x, z), l = this.P.look(P1); if (act === 'steam') m.puff = this.time; m.past = act; if (calm && x * l.x + z * l.z < .3 * d) t += K.chief ? .35 : .28;
+    this.duty = null; this.breathe(t + (K.chief ? R(1, 1.6) : R(.35, .75) - .03 * this.wave)); this.set(m, 'wind'); m.act = act; m.wt = t; m.done = m.hitS = m.linked = false; m.lunge = 0; if (!calm) m.combo = (m.combo ?? 0) + 1; else m.combo = 0; m.dash = !K.chief && MELEE.test(act) && d > A.go + 9; if (m.dash) m.wt = Math.max(.4, this.trip(m, d - this.span(m, this.P, A))); this.sound(K.chief ? 'gam_daihinh' : K.heft > 8 ? 'gru' : 'rit_nho', m.p, K.chief ? .5 : .9);
+  }
+
+  // ---------------------------------------------------------------- áp sát, ngắm, ra đòn
+  /** Robot sẽ ở đâu sau t giây, và titan phải quay về hướng nào để nắm đấm vào đúng chỗ đó. */
+  lead(m, P, A, t) { const k = P.dodge?.real ? 0 : Math.min(t, .36), x = P.pos.x + P.vel.x * k, z = P.pos.z + P.vel.z * k, L = m.aim ??= { x: 0, z: 0, yaw: 0, d: 0, to: 0 }; L.x = x; L.z = z; L.to = Math.atan2(x - m.o.x, z - m.o.z); L.d = Math.hypot(x - m.o.x, z - m.o.z); L.yaw = L.to - (A.off ?? 0); return L; }
+  /** Lao hết quãng gap mất mấy giây, tính cả lúc lấy trớn, để đã chớp là tới nơi đúng lúc. */
+  trip(m, gap) { const v = m.K.dash; return clamp((gap - 4) / (v * (m.pep ?? 1)) + Math.max(0, v - m.v) / 150, .02, 2.6); }
+  /** Đứng cách robot bao xa thì vừa đòn; robot bay cao thì phải áp sát hơn vì tay với lên. */
+  span(m, P, A) { if (A.quake) return A.reach * .9; const low = P.pos.y - m.y + 3; return A.go * (1 - .4 * clamp((low - A.ty) / 12, 0, 1)); }
+  /** Đang săn: tới lượt thì áp sát và ra đòn ngay khi có đòn hợp; chưa tới lượt thì đứng thủ hoặc lượn vòng ngoài. */
+  prowl(m, dt, P) {
+    const K = m.K, dx = P.pos.x - m.o.x, dz = P.pos.z - m.o.z, d = Math.hypot(dx, dz), alt = P.pos.y - m.y, to = Math.atan2(dx, dz), ang = wrap(to - m.yaw), live = P.hp > 0 && !(P.down > 0), my = this.duty === m && live; m.clip = null; if (this.unstick(m, dt, d, P)) return;
+    const stand = () => { m.lost = 0; /* đứng chờ chứ không phải kẹt */ this.halt(m, dt); if (Math.abs(ang) > .22 || my) this.face(m, to, dt, 1.8); if (m.v < 2.5 && Math.abs(m.w ?? 0) < .35 && live && this.models[m.kind].clips.Guard) m.clip = 'Guard'; };
+    if (my) { if (m.cd <= 0) { const n = this.choose(m, d, ang, alt); if (n) { this.windup(m, n, K[n].t); return; } } const near = alt > 14 && K.leap ? 46 : K.claw.go; if (d > near + 3) this.walk(m, P.pos.x, P.pos.z, dt, d > near + 8 ? K.run : K.walk * 1.6, 1.8); else if (alt > 14 && K.leap && d < 32) this.walk(m, m.o.x - dx, m.o.z - dz, dt, K.walk * 2, 1.4); else stand(); return; }
+    const r = (live ? 28 : 74) + K.size * 1.5 + m.lag * 5, a = Math.atan2(-dx, -dz) + m.side * (d > r + 40 ? .25 : .62); if (d > r + 24) { this.walk(m, P.pos.x + Math.sin(a) * r, P.pos.z + Math.cos(a) * r, dt, K.run * (d > 110 ? 1 : .85), 1.4); return; }
+    if ((m.turnT = (m.turnT ?? 0) - dt) < 0) { m.still = !m.still; m.turnT = m.still ? R(1.4, 3) : R(1, 2.2); if (Math.random() < .4) m.side = -m.side; if (Math.random() < .1 && d > 34) { this.set(m, 'roar'); return; } } if (m.still && d > r - 20) stand(); else this.walk(m, P.pos.x + Math.sin(a) * r, P.pos.z + Math.cos(a) * r, dt, K.walk * (K.legs === 4 ? 1.9 : 1.4), 1.2);
+  }
+  /** Lấy đà: co người thật nhanh rồi ghìm căng, mắt và vai khoá theo robot. Còn xa thì vừa lao tới vừa co tay, tới nơi là bung luôn. */
+  coil(m, dt, P) {
+    if (m.spent) { m.dash = false; m.wt = Math.min(m.wt, m.t + .1); }   // robot đã né đúng lúc: vung hụt luôn, không đuổi theo để chớp lại
+    const K = m.K, A = K[m.act], hit = (A.hit - A.up) / FPS, alt = P.pos.y - m.y, d0 = Math.hypot(P.pos.x - m.o.x, P.pos.z - m.o.z), melee = MELEE.test(m.act); if (melee && !m.dash && !m.spent && d0 > A.go + 13 && alt < A.high + 3) m.dash = true;   // robot chạy ra xa thì đuổi theo
+    if (m.dash) {
+      const gap = d0 - this.span(m, P, A); if (!m.cue) m.wt = m.t + this.trip(m, gap); const left = m.wt - m.t + hit, L = this.lead(m, P, A, left), v = clamp((L.d - this.span(m, P, A)) / Math.max(left, .1), 0, K.dash * 1.3); m.v += clamp(v - m.v, -80 * dt, 75 * dt); this.walk(m, L.x, L.z, dt, v, 2.6); const near = m.wt - m.t < (K.gait === 'Dash' ? .05 : .16); m.clip = near ? A.clip : K.gait; m.at = near ? A.up / FPS : undefined; m.rate = clamp(m.v / K.dash, .5, 1.35);
+      if (m.t > m.wt && gap > 15 && m.t < 2.8 && P.hp > 0 && alt < A.high + 3) { m.cue = false; m.warnT = 0; return; }   // chưa đuổi kịp: chạy tiếp, sắp tới thì chớp lại
+    } else {
+      this.halt(m, dt); const L = this.lead(m, P, A, m.wt - m.t + hit); this.face(m, L.yaw, dt, Math.max(1.8, 3.2 / K.turn)); const k = clamp((m.t - COIL) / Math.max(.05, m.wt - COIL), 0, 1); m.clip = A.clip; m.at = A.up / FPS * (m.act === 'charge' ? clamp(m.t / m.wt, 0, 1) : .6 * ease(m.t / COIL) + .4 * k);
+    }
+    if (m.t <= m.wt) return; const n = m.act, far = m.combo; this.set(m, n); m.act = n; m.combo = far; m.dash = false; m.cd = R(.25, .7); if (n === 'leap') this.launch(m, P, A, false); else this.sound(melee ? 'dao' : 'gru', m.p, .9); if (n === 'leap' || n === 'slam') m.cd2 = R(2.5, 5);
+  }
+  /** Vung: bước dồn tới đúng tầm, thân xoay theo robot tới tận lúc chạm. Trúng hay hụt đều có thể nối nhát sau. */
+  swing(m, dt, P) {
+    const K = m.K, A = K[m.state], act = m.state, f = A.up + m.t * FPS, left = (A.hit - f) / FPS, alt = P.pos.y - m.y; m.clip = A.clip; m.at = f / FPS; m.v = damp(m.v, 0, 9, dt);
+    if (left > 0 && !m.spent) { const L = this.lead(m, P, A, left); this.face(m, L.yaw, dt, 6.5 / K.turn); const gap = L.d - this.span(m, P, A), q = Math.abs(wrap(L.yaw - m.yaw)); if (q < 1 && (gap > 0 || !A.quake)) { const s = clamp(gap / Math.max(left, .034), A.quake ? 0 : -24, A.quake ? 46 : 80) * dt, x = m.o.x + Math.sin(L.to) * s, z = m.o.z + Math.cos(L.to) * s; if (this.city.walk(x, z, K.deep)) { m.o.x = x; m.o.z = z; } } }
+    const d = Math.hypot(P.pos.x - m.o.x, P.pos.z - m.o.z), to = Math.atan2(P.pos.x - m.o.x, P.pos.z - m.o.z); if (!A.quake && !m.done && !m.spent && f >= A.hit - .5 && f < A.hit + 2.5 && P.hp > 0 && alt < A.high && d < this.span(m, P, A) + 5 && (d < 8 || Math.abs(wrap(to - (A.off ?? 0) - m.yaw)) < .5)) { m.done = true; this.sound(act === 'bite' ? 'bite' : 'chat', m.head ?? m.p, 1); this.fx.add(4, P1.set(P.pos.x, P.pos.y + 9, P.pos.z), V(), .16, 3, 15, [15, 12, 7]); P.hurt(K.dmg, m.p, m); }
+    if (!m.hitS && f >= A.hit) { m.hitS = true; const p = P1.set(m.o.x + Math.sin(m.yaw) * (A.go ?? A.reach) * .9, m.y + 1, m.o.z + Math.cos(m.yaw) * (A.go ?? A.reach) * .9).clone(); if (A.quake) this.stamp(m, P, A, d, alt); else { if (!m.done) this.sound(act === 'bite' ? 'bite' : 'swing', m.p, .8); this.fx.dust(p, 5, 3, { up: 1.5, life: 1.6, a: .5 }); } this.props.blast(p, 9, 22); }
+    if (m.state === 'daze') return; if (!m.linked && f >= A.hit + 4) { m.linked = true; const n = A.then, B = K[n]; if (B && m.chain !== false && P.hp > 0 && !(P.down > 0) && d < (B.quake ?? B.go + 34) - 6 && alt < B.high + 3 && Math.random() < (act === 'claw' ? .85 : .5 + .04 * this.wave)) { this.windup(m, n, B.t, 0); return; } }
+    if (f >= A.end) { const k = m.combo > 1 ? R(.8, 1.05) : R(.5, .75); this.stun(m, k); this.breathe(R(.4, .75)); }
+  }
+  /** Nhảy vồ nhanh gắt hơn quái hành tinh. */
+  arc(m, P, A) { const L = super.arc(m, P, A); L.T = clamp(.4 + L.d / 125, .6, 1.2); L.h *= .9; return L; }
+  /** Nắn đòn vào đúng người robot, và vệt gió theo nắm đấm. */
+  guide(m, dt) {
+    const A = m.K[m.state], G = this.gust, P = this.P; if (!MELEE.test(m.state) || !A || m.hp <= 0) { if (m.sway) { m.sway = null; G.clear(); G.k = 0; } return; } const f = m.at * FPS, b = m.b, p = tipOf(b, m.kind, m.state, P1); if (!p) return; const aim = m.fix ??= V(); let w;
+    if (f <= A.hit + .5) { if (!m.sway || !P.dodge?.real && !m.spent) aim.set(P.pos.x, clamp(p.y, P.pos.y + 4, P.pos.y + 13), P.pos.z); m.sway ??= V(); P2.set(aim.x - m.o.x, 0, aim.z - m.o.z); const d = P2.length() || 1; P3.copy(aim).addScaledVector(P2, -2.6 / d).sub(p); const far = P3.length(); if (far > 13) P3.multiplyScalar(f < A.hit - 1 ? 13 / far : Math.max(0, 1 - (far - 13) / 9) * 13 / far); m.sway.copy(P3); w = soft((f - A.up) / (A.hit - A.up)) ** 2; } else w = 1 - soft((f - A.hit) / 9);
+    if (w > .01 && m.sway) pull(b, m.kind, m.state, P2.copy(p).addScaledVector(m.sway, w).clone()); if (f < A.hit + 5) { const t = tipOf(b, m.kind, m.state, P1), k = m.K.arc ?? (m.kind === 'tt_bua' ? 2.6 : 1.5); G.k = clamp((f - A.up) / 2, 0, 1) * clamp((A.hit + 5 - f) / 4, 0, 1); G.push(P2.copy(t).setY(t.y + k), P3.copy(t).setY(t.y - k)); } else if (G.k > 0) { G.k = 0; G.push(p, p); G.clear(); }
+  }
 
   // ---------------------------------------------------------------- đi đứng
   /** Ưu tiên đường phố; phố bí thì xéo nhà mà qua. Muốn sang bên kia tường thì đi vòng qua cổng vỡ. */
@@ -157,7 +215,7 @@ export class Titans extends Aliens {
   hop(m, x, z) { if (this.city.side(x, z) !== this.city.side(m.o.x, m.o.z)) { m.cd2 = .6; return; } if (this.list.some(o => o !== m && o.hp > 0 && (o.state === 'leap' || o.state === 'wind' && o.act === 'hop'))) { m.cd2 = R(.5, 1.1); return; } /* mỗi lúc một con nhảy, đừng nhảy đôi như soi gương */ super.hop(m, x, z); }
 
   think(m, dt, P) {
-    const K = m.K, C = this.city, was = m.state, x0 = m.o.x, z0 = m.o.z; C.heavy = true; if (m.state === 'peek') { m.clip = 'Peek'; m.at = m.t; m.v = 0; } else if (K.chief) this.giant(m, dt, P); else if (m.state === 'charge') this.ramming(m, dt, P); else if (m.state === 'spike') this.plant(m, dt, P); else super.think(m, dt, P); C.heavy = false;
+    const K = m.K, C = this.city, was = m.state, x0 = m.o.x, z0 = m.o.z; C.heavy = true; if (m.state === 'peek') { m.clip = 'Peek'; m.at = m.t; m.v = 0; } else if (K.chief) this.giant(m, dt, P); else if (m.state === 'charge') this.ramming(m, dt, P); else if (m.state === 'spike') this.plant(m, dt, P); else if (m.state === 'hunt') this.prowl(m, dt, P); else if (m.state === 'wind' && m.act !== 'hop') this.coil(m, dt, P); else if (MELEE.test(m.state) || m.state === 'slam') this.swing(m, dt, P); else super.think(m, dt, P); C.heavy = false;
     if (m.ghost) return; if (m.state === 'die') { if (m.fell && !m.slam) { m.slam = true; this.crush(m); } return this.vapour(m, dt); } if (m.state === 'wind' && Math.random() < dt * 5) this.steam(P1.copy(m.head ?? m.p), 2.4 * (K.big ?? 1), 1, 5, .3); if (was === 'sink' && m.state === 'sink' && Math.random() < dt * 16) this.steam(P1.copy(m.o), 8, 1, 12);
     if (K.chief) return this.tread(m, dt); const mv = Math.hypot(m.o.x - x0, m.o.z - z0), air = m.state === 'leap' && m.fly !== undefined && m.fly > m.y + 15; if (mv > .01 && !air && (m.crT = (m.crT ?? 0) - dt) < 0) { m.crT = .08; P2.set(Math.sin(m.yaw), 0, Math.cos(m.yaw)); const n = C.trample(m.o.x + P2.x * 4, m.o.z + P2.z * 4, K.size * .5, P2, 16 + m.v * .5); if (n && m.state !== 'charge') m.v *= .62; }
     if (was === 'leap' && m.land && !m.crush) { m.crush = true; C.trample(m.o.x, m.o.z, 11, P2.set(Math.sin(m.yaw), 0, Math.cos(m.yaw)), 26); } if (m.state !== 'leap') m.crush = false;
@@ -175,20 +233,20 @@ export class Titans extends Aliens {
   step(m, s, n) { if (!m.K.chief) return super.step(m, s, n); const b = m.b.bone(s); if (!b) return; b.getWorldPosition(P1); P1.y = this.city.base(P1.x, P1.z); const p = P1.clone(), d = p.distanceTo(this.P.pos); this.fx.dust(p.setY(p.y + 2), 16, 8, { up: 2, life: 3.4, sp: 1.8 }); this.fx.crater(p.x, p.z, 15, .6); this.props.blast(p, 20, 16); this.sound('buoc', p, 1.8); this.sound('thud', p, 1); if (d < 110 && this.P.ground) this.P.shake?.(.1); }
 
   // ---------------------------------------------------------------- Thiết Giáp húc, Búa Chiến gọi gai
-  set(m, s) { super.set(m, s); if (s === 'charge') { const P = this.P.pos; m.ran = 0; m.to = clamp(Math.hypot(P.x - m.o.x, P.z - m.o.z) * 1.25 + 36, 66, 200); m.cd2 = R(5, 8); } }
+  set(m, s) { super.set(m, s); if (s === 'hunt' || s === 'daze' || s === 'die') { m.dash = false; m.combo = 0; m.linked = false; } if (s === 'charge') { const P = this.P.pos; m.ran = 0; m.to = clamp(Math.hypot(P.x - m.o.x, P.z - m.o.z) * 1.25 + 36, 66, 200); m.cd2 = R(5, 8); } }
   ramming(m, dt, P) {
     const K = m.K, C = this.city, dx = P.pos.x - m.o.x, dz = P.pos.z - m.o.z, d = Math.hypot(dx, dz), ang = wrap(Math.atan2(dx, dz) - m.yaw); m.clip = 'Charge'; m.rate = Math.max(.5, m.v / K.rush); m.v = Math.min(K.rush, m.v + 70 * dt); this.face(m, m.yaw + ang, dt, d > 26 && Math.abs(ang) < .8 ? .38 : 0); const s = m.v * dt, x = m.o.x + Math.sin(m.yaw) * s, z = m.o.z + Math.cos(m.yaw) * s, hx = x + Math.sin(m.yaw) * 14, hz = z + Math.cos(m.yaw) * 14; m.ran += s;
     if (C.walled(hx, hz, 2) || !C.walk(x, z, K.deep + 1)) { const c = V(hx, C.base(hx, hz) + 14, hz); this.fx.dust(c, 14, 9, { up: 3, life: 4, col: [.5, .48, .45] }); this.sound('crash', c, 1.2); this.sound('boom', c, .7); m.v = 0; m.dz = Math.min(K.daze, m.dz + 90); this.stun(m, 2.8, true); return; } m.o.x = x; m.o.z = z;   // húc trúng tường lớn: tự choáng
     if ((m.tk = (m.tk ?? 0) - dt) < 0) { m.tk = .1; this.props.blast(P1.set(hx, m.y + 2, hz), 12, 26); this.fx.dust(P1.set(m.o.x, m.y + 1, m.o.z).clone(), 5, 1, { up: 1.5, life: 2.2, a: .6 }); } if (!m.done && m.cue && m.warnT < SOON - .5 && this.brush(m, P)) { m.done = true; this.sound('chat', m.p, 1); P.hurt(K.dmg * 1.25, m.p, m, true); } if (m.ran > m.to || d > 60 && Math.abs(ang) > 2 && m.ran > 40) this.stun(m, 1.5);
   }
   plant(m, dt, P) {
-    const A = m.K.spike, f = A.up + m.t * FPS; m.clip = A.clip; m.at = f / FPS; this.halt(m, dt); if (!m.hitS && f >= A.hit) { m.hitS = true; m.done = true; const h = m.b.bone('hand_L')?.getWorldPosition(P2) ?? P2.copy(m.o), alt = P.pos.y - m.y; this.fx.ring(P1.copy(h).setY(m.y), 20, .5, [10, 15, 26]); this.sound('kettinh', h, 1); m.cd2 = R(5, 8); if (alt > 20) { const o = m.head; m.head = V(h.x, m.y + 6, h.z); this.spew(m, P, 5); m.head = o; } else this.sow(m, P, h); } if (f >= A.end) { m.hitS = false; this.stun(m, R(1, 1.3)); }
+    const A = m.K.spike, f = A.up + m.t * FPS; m.clip = A.clip; m.at = f / FPS; this.halt(m, dt); if (!m.hitS && f >= A.hit) { m.hitS = true; m.done = true; const h = m.b.bone(m.K.root ?? 'hand_L')?.getWorldPosition(P2) ?? P2.copy(m.o), alt = P.pos.y - m.y; this.fx.ring(P1.copy(h).setY(m.y), 20, .5, m.K.glow.map(x => x * .8)); this.sound('kettinh', h, 1); m.cd2 = R(5, 8); if (alt > 20) { const o = m.head; m.head = V(h.x, m.y + 6, h.z); this.spew(m, P, 5); m.head = o; } else this.sow(m, P, h); } if (f >= A.end) { m.hitS = false; this.stun(m, R(1, 1.3)); }
   }
   /** Một hàng gai chạy từ tay titan tới chỗ robot sắp đứng; chỗ nào sắp trồi thì mặt đất loé trước. */
   sow(m, P, h) { const tx = P.pos.x + P.vel.x * .45, tz = P.pos.z + P.vel.z * .45, d = Math.hypot(tx - h.x, tz - h.z) || 1, L = Math.min(d + 20, 150), n = Math.ceil(L / 10.5), v = { hit: false }; for (let i = 1; i <= n; i++) { const t = i / n * L, x = h.x + (tx - h.x) / d * t + R(-2, 2), z = h.z + (tz - h.z) / d * t + R(-2, 2), near = Math.abs(t - d) < 14; if (this.city.walled(x, z, 2)) break; this.spikes.push({ m, v, x, z, y: this.city.base(x, z), t: .32 + t / 135, a: Math.atan2(tx - h.x, tz - h.z) + R(-.4, .4), r: near ? 8 : 6, h: near ? 20 : 12, n: near ? 'gai_c' : pick(['gai_a', 'gai_b']), s: R(.85, 1.1), lit: false, out: false, age: 0, it: null }); } }
   thorns(dt, P) {
-    for (let i = this.spikes.length - 1; i >= 0; i--) { const s = this.spikes[i]; if (!s.out) { s.t -= dt; if (!s.lit && s.t < .34) { s.lit = true; this.fx.ring(P1.set(s.x, s.y, s.z), s.r * 1.7, .36, [9, 15, 28]); } if (s.t > 0) continue; s.out = true; this.city.trample(s.x, s.z, 4, P2.set(Math.sin(s.a), 0, Math.cos(s.a)), 22); s.it = this.props.kinds[s.n] ? this.props.add(s.n, s.x, s.y - .4, s.z, s.a, s.s, { fixed: true }) : null; this.fx.dust(P1.set(s.x, s.y + 1, s.z).clone(), 5, 2, { up: 7, life: 2, col: [.6, .6, .62] }); this.props.blast(P1, 8, 20); if (i % 2) this.sound('kettinh', P1, .6); if (!s.v.hit && P.hp > 0 && !(P.down > 0) && Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < s.r + 2.5 && P.pos.y - s.y < s.h) { s.v.hit = true; P.hurt(s.m.K.dmg * 1.1, P1.clone(), s.m, true); } }
-      s.age += dt; const u = Math.min(1, s.age / .14), k = s.s * (1 - (1 - u) ** 3); if (s.it && s.age < .4) M4.makeRotationY(s.a).scale(P2.set(k, k * (1 + .18 * Math.sin(u * Math.PI)), k)).setPosition(s.x, s.y - .4, s.z).toArray(s.it.m); if (s.age > 3.4) { if (s.it) { this.props.remove(s.it); for (let j = 0; j < 3; j++) this.props.body('manh_bua', P1.set(s.x + R(-2, 2), s.y + R(2, 9), s.z + R(-2, 2)), V(R(-8, 8), R(2, 12), R(-8, 8)), null, R(.5, 1.2), 6, { life: R(3, 7) }); this.sound('glass', P1, .3); } this.spikes.splice(i, 1); } }
+    for (let i = this.spikes.length - 1; i >= 0; i--) { const s = this.spikes[i]; if (!s.out) { s.t -= dt; if (!s.lit && s.t < .34) { s.lit = true; this.fx.ring(P1.set(s.x, s.y, s.z), s.r * 1.7, .36, s.m.K.glow.map(x => x * .85)); } if (s.t > 0) continue; s.out = true; this.city.trample(s.x, s.z, 4, P2.set(Math.sin(s.a), 0, Math.cos(s.a)), 22); s.it = this.props.kinds[s.n] ? this.props.add(s.n, s.x, s.y - .4, s.z, s.a, s.s, { fixed: true }) : null; this.fx.dust(P1.set(s.x, s.y + 1, s.z).clone(), 5, 2, { up: 7, life: 2, col: [.6, .6, .62] }); this.props.blast(P1, 8, 20); if (i % 2) this.sound('kettinh', P1, .6); if (!s.v.hit && P.hp > 0 && !(P.down > 0) && Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < s.r + 2.5 && P.pos.y - s.y < s.h) { s.v.hit = true; P.hurt(s.m.K.dmg * 1.1, P1.clone(), s.m, true); } }
+      s.age += dt; const u = Math.min(1, s.age / .14), k = s.s * (1 - (1 - u) ** 3); if (s.it && s.age < .4) M4.makeRotationY(s.a).scale(P2.set(k, k * (1 + .18 * Math.sin(u * Math.PI)), k)).setPosition(s.x, s.y - .4, s.z).toArray(s.it.m); if (s.age > 3.4) { if (s.it) { this.props.remove(s.it); for (let j = 0; j < 3; j++) this.props.body(this.shard ?? 'manh_bua', P1.set(s.x + R(-2, 2), s.y + R(2, 9), s.z + R(-2, 2)), V(R(-8, 8), R(2, 12), R(-8, 8)), null, R(.5, 1.2), 6, { life: R(3, 7) }); this.sound('glass', P1, .3); } this.spikes.splice(i, 1); } }
   }
 
   // ---------------------------------------------------------------- Titan Đại Hình
@@ -207,7 +265,7 @@ export class Titans extends Aliens {
   mark(m) { const A = m.K[m.act], s = Math.sin(m.yaw), c = Math.cos(m.yaw), at = (go, left) => P1.set(m.o.x + s * go + c * left, 0, m.o.z + c * go - s * left), col = A.red ? [15, 2, 1] : [15, 10, 2]; const r = m.act === 'steam' ? A.rad : m.act === 'kick' ? A.rad : m.act === 'sweep' ? A.reach : A.quake; if (m.act === 'kick') at(A.reach * .7, -6); else if (m.act === 'slam') at(A.reach * .85, 0); else if (m.act === 'stomp') at(...FOOT); else at(0, 0); P1.y = this.city.base(P1.x, P1.z); this.fx.ring(P1, r, .6, col); }
   ember(m, k, dt) { m.hotK = damp(m.hotK ?? 0, k, 3, dt); for (const [q, i] of m.b.lit ?? []) q.emissiveIntensity = i * (.5 + 5 * m.hotK); }
   smite(m, dt, P, A, to) {
-    const K = m.K, C = this.city, act = m.state, f = A.up + m.t * FPS, s = Math.sin(m.yaw), c = Math.cos(m.yaw), at = (go, left, y = 0) => V(m.o.x + s * go + c * left, m.y + y, m.o.z + c * go - s * left), fwd = P2.set(s, 0, c); m.clip = A.clip; m.at = f / FPS; m.v = 0; if (f < A.hit - 3) this.face(m, to, dt, .5);
+    const K = m.K, C = this.city, act = m.state, t1 = (A.hit - A.up) / FPS / HEAVE, f = m.t < t1 ? A.up + m.t * FPS * HEAVE : A.hit + Math.max(0, m.t - t1 - .07) * FPS * BACK, s = Math.sin(m.yaw), c = Math.cos(m.yaw), at = (go, left, y = 0) => V(m.o.x + s * go + c * left, m.y + y, m.o.z + c * go - s * left), fwd = P2.set(s, 0, c); m.clip = A.clip; m.at = f / FPS; m.v = 0; if (f < A.hit - 3) this.face(m, to, dt, 1.2);
     if (!m.hitS && f >= A.hit) {
       m.hitS = true; const got = !m.done && this.struck(m, act, P) && P.hp > 0 && !(P.down > 0), fx = this.fx; let p;
       if (act === 'kick') { for (const g of [18, 34, 50, A.reach]) C.trample(m.o.x + s * g - c * 8, m.o.z + c * g + s * 8, 13, fwd.clone(), 46); p = at(A.reach * .7, -8, 6); fx.dust(p, 18, 10, { up: 4, life: 4, sp: 2.2 }); this.props.blast(p, 30, 44); this.sound('dao', p, 1.3); this.sound('crash', p, .8); }
@@ -216,10 +274,10 @@ export class Titans extends Aliens {
       else { p = act === 'stomp' ? at(...FOOT) : at(A.reach * .85, 0); p.y = C.base(p.x, p.z); fx.ring(p, A.quake * 1.15, .8, [16, 10, 5]); fx.ring(p, A.quake * .6, .5, [20, 12, 6]); fx.surge(p, 18, 24, 1); fx.crater(p.x, p.z, 30); C.trample(p.x, p.z, 20, fwd.clone(), 30); this.props.blast(p.clone().setY(p.y + 2), A.quake * .8, 30); this.sound('land', p, 1.4); this.sound('boom', p, 1.1); }
       if (got) { m.done = true; P.hurt(K.dmg * (act === 'steam' ? .9 : 1.15), m.o, m, !!A.red); } if (act === 'steam' && Math.hypot(P.pos.x - m.o.x, P.pos.z - m.o.z) < A.rad + 16) P.vel.add(P1.set(P.pos.x - m.o.x, 0, P.pos.z - m.o.z).normalize().multiplyScalar(got ? 70 : 34)); if (p.distanceTo(P.pos) < 130) P.shake?.(.3);
     }
-    if (m.state !== act) return; if (act === 'steam' && f > A.hit && f < A.tat && Math.random() < dt * 22) { const q = pick(m.vol); this.steam(P1.set(q[0], q[1], q[2]), q[3] * 1.5, 2, 14, .6, .42); } if (f >= A.end) { m.hitS = false; this.stun(m, R(1.5, 2)); }
+    if (m.state !== act) return; if (act === 'steam' && f > A.hit && f < A.tat && Math.random() < dt * 22) { const q = pick(m.vol); this.steam(P1.set(q[0], q[1], q[2]), q[3] * 1.5, 2, 14, .6, .42); } if (f >= A.end) { m.hitS = false; this.stun(m, R(1.1, 1.5)); }
   }
 
   // ---------------------------------------------------------------- dáng
-  pose(m, dt, now = false) { if (m.kind === 'tt_bua') { const w = m.b.bone('weapon_R'); if (w) { const k = m.state === 'rise' ? clamp(m.t / .25, .001, 1) : m.state === 'die' ? clamp(1 - m.t / 1.2, .001, 1) : 1; w.scale.setScalar(k); } } super.pose(m, dt, now); }
+  pose(m, dt, now = false) { if (m.kind === 'tt_bua') { const w = m.b.bone('weapon_R'); if (w) { const k = m.state === 'rise' ? clamp(m.t / .25, .001, 1) : m.state === 'die' ? clamp(1 - m.t / 1.2, .001, 1) : 1; w.scale.setScalar(k); } } release(m.b); super.pose(m, dt, now); if (!now && !m.K.chief) this.guide(m, dt); }
   draw(cam) { super.draw(cam); const C = this.list.find(m => m.K.chief); if (!C || !this.pools) return; FR.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const see = C.seen0 = FR.intersectsSphere(SPH.set(P1.copy(C.o).setY(C.y + 60), 100)); C.b.outer.visible = see && !C.gone; C.far = Math.max(0, C.o.distanceTo(cam.position) - 60); const lod = C.far > 240 && C.b.lod; C.b.mesh.visible = !lod; if (C.b.lod) C.b.lod.visible = !!lod; }
 }

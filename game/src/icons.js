@@ -31,7 +31,8 @@ export const ICON = {
   phaotay: svg('<path d="M3 11h22v9H3zM27 12.500h10v6H27zM3 28h22v9H3zM27 29.500h10v6H27z"/><path d="M39 13h7v5h-7zM39 30h7v5h-7z" opacity=".75"/>'),
   doitenlua: svg('<path d="M9 20l4-7 4 7v13H9zM20 13l4-9 4 9v20h-8zM31 20l4-7 4 7v13h-8z"/><path d="M10 36h6l-3 8zM20.500 36h7L24 47zM32 36h6l-3 8z" opacity=".75"/>'),
   baotenlua: svg('<path d="M30 7l12 4-12 4H14l-4-4 4-4zM32 20l12 4-12 4H16l-4-4 4-4zM30 33l12 4-12 4H14l-4-4 4-4z"/><path d="M8 9v4H2zM10 22v4H2zM8 35v4H2z" opacity=".75"/>'),
-  saobang: svg(`<path d="M20 21h15l5 5v8l-6 8H22l-6-7v-9z"/><path ${S} stroke-width="3.400" d="M4 4l12 15M17 3l7 12M3 18l8 8"/><path ${S} stroke-width="2.600" d="M4 45h7M39 45h6"/>`),
+  chandia: svg(`<path d="M9 5h11l3 4v9l-4 5h-9l-4-6V9zM28 5h11l3 4v8l-4 6h-9l-4-5V9z"/><path ${S} stroke-width="3.200" d="M24 27l-5 6 8 4-5 8M15 30l-9 5 3 8M33 30l9 5-3 8"/>`),
+  thienthach: svg(`<circle cx="32" cy="33" r="11"/><path d="M23 24L4 3l9 18zM29 20L19 2l13 17zM20 31L2 20l17 15z"/><path d="M28 29l5 2 1 6-6 1-3-5z" fill="#000" opacity=".35"/>`),
   phaobung: svg(`<circle cx="14" cy="24" r="11"/><path d="M27 15l19 5v8l-19 5c3-6 3-12 0-18z"/><path ${S} stroke-width="3" d="M14 6V2M14 46v-4M3 10L1 8M3 38l-2 2"/>`),
   // song đao và cánh
   songdao: svg('<path d="M44 3l1 7-25 25-7-7L37 4z"/><path d="M4 3l-1 7 15 15 7-7L11 4z"/><path d="M30 30l-3 3 8 8 3-3z"/><path d="M9 29l11 11-3 3-4-4-6 6-4-4 6-6-3-3zM39 32l4 4 3 8-8-3-3-4z"/>'),

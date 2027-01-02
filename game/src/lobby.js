@@ -1,7 +1,7 @@
 // Phòng chờ trước trận: chọn đúng ba robot, chưa đủ ba thì không vào trận được. Ba con đứng thành hàng trước ống kính (Row), cảnh chiến thắng cũng dùng hàng này.
 import * as THREE from 'three';
 import { KITS, HOME } from './kits/index.js';
-const $ = s => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, KEY = 'doi_hinh';
+const $ = s => document.querySelector(s), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp, KEY = 'doi_hinh_2';   // chỗ nhớ đội lần trước; đổi số cuối mỗi khi đổi robot mặc định, không thì người đã chơi vẫn thấy đội cũ
 /** Một đội có mấy con. */
 export const SIZE = 3;
 // Chỗ đứng trong hàng, mét: [sang phải theo mắt người xem, tới gần người xem]. Chỗ 1 ở giữa, nhô lên trước.

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HALF } from './material.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, R = (a, b) => a + (b - a) * Math.random(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const F = 1 / 30;   // một khung hình của động tác
+const EMBER = [5, 1.3, .18];   // màu vết nứt rực lửa
 
 export class Gunner {
   // ---------------------------------------------------------------- ngắm
@@ -22,18 +23,21 @@ export class Gunner {
   /** Cập nhật điểm ngắm: con đang nhắm, không có thì chỗ tâm ngắm chỉ vào. */
   sight(b) {
     if (b.m?.hp > 0) b.to.copy(this.heart(b.m)); else { const a = this.aim(320); b.to.copy(a.p); b.hot = a.mob; if (b.C.low && !this.ground && !a.hit) { const f = this.look().setY(0).normalize(); b.to.copy(this.pos).addScaledVector(f, 80); b.to.y = this.city.base(b.to.x, b.to.z); } /* bay mà tâm ngắm chỉ lên trời: bazooka vẫn chúc xuống phố trước mặt */ }
-    b.slope = clamp(Math.atan2(this.pos.y + this.kit.body.chest - b.to.y, Math.max(9, Math.hypot(b.to.x - this.pos.x, b.to.z - this.pos.z))), -.6, this.ground ? .55 : .95);
+    b.slope = b.C.flat ? 0 : /* flat: hai nắm đấm phải chạm đúng mặt đất, người không cúi ngửa theo mục tiêu */ clamp(Math.atan2(this.pos.y + this.kit.body.chest - b.to.y, Math.max(9, Math.hypot(b.to.x - this.pos.x, b.to.z - this.pos.z))), -.6, this.ground ? .55 : .95);
   }
   /** Mỗi khung trong lúc bắn: bám mục tiêu, xoay người, tính độ cúi ngửa (player.js dùng `bead.slope`: dưới đất gập ở eo, trên không nghiêng cả người). */
   gunStep(dt) {
     const b = this.bead, rb = this.robot; rb.legsT = 0; if (!b) return; if (!this.atk && !this.state) { this.bead = this.linkM = null; return; }
     if (b.free && this.mouseT > 0 && !this.focusOn) b.m = null; else if (!(b.m?.hp > 0) || b.free && (b.t -= dt) < 0) { b.t = .2; b.m = this.quarry(b.C.reach, this.kit.ammo[b.C.ammo ?? b.C.gun].thru); this.mark(b.m); this.foe = b.m; } this.sight(b);
     const dx = b.to.x - this.pos.x, dz = b.to.z - this.pos.z; if (Math.hypot(dx, dz) > 2) this.yaw += wrap(Math.atan2(dx, dz) + (b.lean ?? 0) - this.yaw) * (1 - Math.exp(-(b.free ? 12 : 18) * dt));
-    const C = b.C, f = (rb.act?.t ?? 0) / F; if (C.gather && (this.atk || this.state === 'roar') && f >= C.gather && f < C.hit || C.hail && f >= C.close && f < C.hit) this.gatherAt(this.robot.muzzle(C.gun, C.side ?? 'R'), this.kit.ammo[C.ammo ?? C.gun], (f - (C.gather ?? C.close)) / (C.hit - (C.gather ?? C.close)));
+    const C = b.C, f = (rb.act?.t ?? 0) / F; if (C.gather && (this.atk || this.state === 'roar') && f >= C.gather && f < C.hit || C.hail && f >= C.close && f < C.hit) this.gatherAt(C.duo ? this.between(C.gun) : this.robot.muzzle(C.gun, C.side ?? 'R'), this.kit.ammo[C.ammo ?? C.gun], (f - (C.gather ?? C.close)) / (C.hit - (C.gather ?? C.close)), C.duo);
     if (this.state === 'gatling') this.gatlingStep(dt, b); else if (this.state === 'laser') this.H.ammo ? this.sprayStep(dt, b) : this.laserStep(dt, b);
   }
   /** Năng lượng tụ vào đầu nòng trước phát mạnh. u: 0 tới 1. */
-  gatherAt(p, A, u) { const c = A.col; this.fx.add(3, p, this.vel, .05, 1.5 + 2.6 * u, 1 + 2 * u, c.map(x => x * (.25 + .5 * u))); if (Math.random() < .7) { const o = V().randomDirection().multiplyScalar(R(5, 9)); this.fx.add(2, p.clone().add(o), o.multiplyScalar(-5).add(this.vel), .19, .16, .05, c, { drag: .1, a: 0 }); } }
+  gatherAt(p, A, u, k = 1) { const c = A.col; this.fx.add(3, p, this.vel, .05, (1.5 + 2.6 * u) * k, (1 + 2 * u) * k, c.map(x => x * (.25 + .5 * u))); if (Math.random() < .7) { const o = V().randomDirection().multiplyScalar(R(5, 9)); this.fx.add(2, p.clone().add(o), o.multiplyScalar(-5).add(this.vel), .19, .16, .05, c, { drag: .1, a: 0 }); } }
+
+  /** Điểm giữa hai đầu nòng trái phải. */
+  between(gun) { return this.robot.muzzle(gun, 'R').lerp(this.robot.muzzle(gun, 'L'), .5); }
 
   // ---------------------------------------------------------------- đòn bắn của chuỗi chuột trái
   /** Ra một đòn bắn: đứng tại chỗ xoay về mục tiêu, không lao tới. Trên không thì động cơ giữ nguyên độ cao. */
@@ -53,6 +57,8 @@ export class Gunner {
   shove(v) { if (this.flies || this.ground || !this.bead) { this.vel.addScaledVector(this.fwd(), -v); return; } const y = this.vel.y; this.vel.addScaledVector(this.bead.to.clone().sub(this.chest()).normalize(), -v); if (this.vel.y > y) this.vel.y = Math.max(y, Math.min(this.vel.y, -6)); }
   /** Bắn một viên: chớp đầu nòng, tiếng, vỏ đạn, rồi thả viên đạn. */
   fire(C, A, gun, side, m, to) { const p = this.robot.muzzle(gun, side), d = (m ? this.heart(m) : to.clone()).sub(p); if (d.lengthSq() < .01) d.copy(this.fwd()); this.blaze(A, gun, side, p, d.normalize(), C.big ?? 1); this.bolt(C, A, p, m, to); }
+  /** Hai nòng hai tay cùng nổ, lửa gộp thành một quả bay ra từ giữa. */
+  fuse(C, A, gun, m, to) { const p = this.between(gun), d = (m ? this.heart(m) : to.clone()).sub(p); if (d.lengthSq() < .01) d.copy(this.fwd()); d.normalize(); for (const s of 'RL') this.blaze(A, gun, s, this.robot.muzzle(gun, s), d, C.big ?? 1); this.bolt(C, A, p, m, to); }
   /** Chớp đầu nòng. Lưỡi lửa bám theo nòng mỗi khung, vì súng giật là nòng hất đi vài mét ngay. */
   blaze(A, gun, side, p, d, k = 1) {
     const X = this.fx, c = A.col, f = A.flash * k, v = this.vel; X.add(3, V().copy(p).addScaledVector(d, f * .15), v, .045, f * .3, f * .4, c.map(x => x * .8)); this.bolts.push({ A, gun, side, d, f, L: f * R(.9, 1.2), out: 0 }); for (let i = 0; i < A.rays; i++) X.add(2, p, d.clone().multiplyScalar(R(30, 75) * k).add(V(R(-16, 16), R(-16, 16), R(-16, 16))).add(v), R(.05, .11), .2 * k, .06, c.map(x => x * 1.2), { a: 0, drag: 2 });
@@ -82,6 +88,7 @@ export class Gunner {
     }
     for (const m of this.missiles) if (m.C.gun) S.put(m.p, V().copy(m.v).normalize(), .8, 2.6, [.75, .74, .7]);
     for (let i = this.brass.length - 1; i >= 0; i--) { const c = this.brass[i]; c.t += dt; c.v.y -= 60 * dt; c.p.addScaledVector(c.v, dt); if (c.p.y < c.y) { c.p.y = c.y; c.v.set(c.v.x * .4, Math.abs(c.v.y) * .3, c.v.z * .4); c.w *= .5; } c.d.applyAxisAngle(c.x, c.w * dt); if (c.t > 1.1) { this.brass.splice(i, 1); continue; } S.put(c.p, c.d, .34, .95, [.95, .62, .2]); }
+    for (let i = this.cracks.length - 1; i >= 0; i--) { const c = this.cracks[i], u = (c.t += dt) / c.life; if (u >= 1) { this.cracks.splice(i, 1); continue; } const w = c.w * (1 - u * u); T.put(c.a, c.b, w, EMBER, 1 - u); if (!c.tip) T.put(c.b, c.a, w, EMBER, 1 - u); }   // vẽ hai chiều vì mỗi vệt mờ dần về đuôi; nhánh thì để mờ dần ra đầu nhọn
     T.flush(); S.flush(); this.lanceStep(dt); this.aura(dt);
   }
   /** Trúng quái: thưởng năng lượng, khựng hình. Bắn trúng từ xa hơn kit.far.from mét thì năng lượng nhân far.energy. */
@@ -89,7 +96,12 @@ export class Gunner {
   /** Đạn khoét một lỗ nhỏ trên nhà. */
   bore(p, b, r) { if (!r) return; const k = this.dest.blast(p, r, { dir: b.d, force: 20, debris: 3, burn: .4, dust: .35, props: false }); this.fx.sparks(p, b.A.boom ? 0 : 4, 30, b.A.col); if (k) { this.charge(k * (b.pay ?? .14)); this.sound.play('crash', .35 * Math.min(1.6, r / 3)); } }
   /** Quả đạn bazooka: thân đạn, lửa đuôi, vệt khói. */
-  plume(b, S, dt) { if (b.A.arc) return this.lob(b, S, dt); const X = this.fx, c = b.A.col; S.put(b.p, b.d, 1.5, 4.6, [.42, .44, .4]); const q = b.p.clone().addScaledVector(b.d, -2.8); X.add(3, q, V(), .05, 4, 3, c.map(x => x * .7)); b.s += dt; while (b.s > .012) { b.s -= .012; const o = q.clone().addScaledVector(b.d, -R(0, b.A.v * .012)); X.add(0, o, b.d.clone().multiplyScalar(-8).add(V(R(-2, 2), R(-1, 2), R(-2, 2))), R(.8, 1.5), 1, 4, [.66, .64, .61], { drag: 2, g: .8, a: .55 }); if (Math.random() < .5) X.add(1, o, V(), .22, .9, 1.6, [.1, .09, .08], { drag: 1 }); } }
+  plume(b, S, dt) { if (b.A.arc) return this.lob(b, S, dt); if (b.A.ball) return this.comet(b, dt); const X = this.fx, c = b.A.col; S.put(b.p, b.d, 1.5, 4.6, [.42, .44, .4]); const q = b.p.clone().addScaledVector(b.d, -2.8); X.add(3, q, V(), .05, 4, 3, c.map(x => x * .7)); b.s += dt; while (b.s > .012) { b.s -= .012; const o = q.clone().addScaledVector(b.d, -R(0, b.A.v * .012)); X.add(0, o, b.d.clone().multiplyScalar(-8).add(V(R(-2, 2), R(-1, 2), R(-2, 2))), R(.8, 1.5), 1, 4, [.66, .64, .61], { drag: 2, g: .8, a: .55 }); if (Math.random() < .5) X.add(1, o, V(), .22, .9, 1.6, [.1, .09, .08], { drag: 1 }); } }
+  /** Quả cầu lửa (ammo có `ball`: bán kính, mét): lõi sáng, lưỡi lửa cuộn ngược ra sau, khói đen kéo dài. */
+  comet(b, dt) {
+    const X = this.fx, A = b.A, c = A.col, r = A.ball; X.add(3, b.p, V(), .05, r * 2.6, r * 2.2, c.map(x => x * .9)); X.add(3, b.p, V(), .05, r * 1.3, r * 1.1, [60, 40, 18]); b.s += dt;
+    while (b.s > .012) { b.s -= .012; const o = b.p.clone().addScaledVector(b.d, -R(0, A.v * .012)).add(V().randomDirection().multiplyScalar(r * .5)); X.add(1, o, b.d.clone().multiplyScalar(R(10, 40)).add(V(R(-5, 5), R(-5, 5), R(-5, 5))), R(.25, .5), r * .9, r * 1.5, [.1, .08, .06], { drag: 2, g: 3, spin: R(-2, 2) }); if (Math.random() < .6) X.add(0, o, V(R(-3, 3), R(1, 5), R(-3, 3)), R(.9, 1.6), r * .7, r * 2.1, [.17, .16, .15], { drag: 1.6, g: 1.5, a: .6 }); if (Math.random() < .5) X.sparks(o, 1, 20, c); }
+  }
   /** Lựu đạn bay vồng lên rồi rơi xuống (ammo có `arc`: vồng cao bằng mấy phần quãng đường). Đường tính trúng vẫn thẳng, độ vồng chỉ để nhìn và về 0 ở chỗ nổ. */
   lob(b, S, dt) { const X = this.fx, D = Math.max(Math.min(b.L, b.end), 1), u = clamp(b.run / D, 0, 1), h = 4 * Math.min(13, D * b.A.arc), p = V(b.p.x, b.p.y + h * u * (1 - u), b.p.z), d = b.d.clone(); d.y += h * (1 - 2 * u) / D; S.put(p, d.normalize(), .8, 2, [.5, .53, .48]); X.add(3, p, V(), .05, 2.2, 1.6, b.A.col.map(x => x * .5)); b.s += dt; if (b.s > .016) { b.s = 0; X.add(0, p, V(R(-1, 1), R(-1, 1), R(-1, 1)), R(.5, .9), .5, 2, [.7, .7, .68], { drag: 2, a: .4 }); } }
   /** Nắm đấm vừa chạm thì pháo trên cẳng tay nổ luôn vào chỗ đó (mục `blast` của đòn đấm): cầu lửa ở đầu nắm đấm, quái quanh đó dính thêm, người bật lùi. */
@@ -158,10 +170,11 @@ export class Gunner {
   }
 
   // ---------------------------------------------------------------- R: bazooka
-  /** Hai quả bazooka trái rồi phải, nổ lan, sập nhà. Trên không thì bắn chúc xuống. Bị ngắt trước khi quả đầu rời nòng thì không mất lượt. */
+  /** Hai quả bazooka trái rồi phải, nổ lan, sập nhà. Trên không thì bắn chúc xuống. Bị ngắt trước khi quả đầu rời nòng thì không mất lượt.
+   *  duo: hai tay cùng bắn, lửa gộp thành một quả (số là độ lớn của cục lửa lúc gom); brake: khung động cơ chân nổ để hãm người lại, mặc định năm khung sau phát cuối. */
   bazooka(D = this.kit.slam) {
     if (!D.link) { if (this.qte || this.cd.r > 0 || this.atk === 'skill') return; if (this.busy()) return this.wait('slam'); } this.halt(); this.dodge = this.brk = null; this.atk = 'skill'; this.C = D; this.safe = Math.max(this.safe, D.safe ?? 0); if (!this.ground) this.hover(this.fwd()); const b = this.train(D, D.link), live = () => this.bead === b && this.atk === 'skill', k = this.rage > 0 ? this.kit.ult.rage.dmg ?? 1 : 1, C = { ...D, dmg: D.dmg * k }; this.sound.play('khoa', .9);
-    this.robot.play(this.pose('Bazooka'), { rate: D.rate, full: true, marks: [...D.at.map(([f, s], i) => [f * F, () => { if (!live()) return; if (!i && !D.link) this.cd.r = D.cd; this.sight(b); this.fire(C, this.kit.ammo[D.gun], D.gun, s, b.m?.hp > 0 ? b.m : b.hot, b.to); this.recoil(D); this.shake(.45); }]), [(D.at.at(-1)[0] + 5) * F, () => { if (live() && this.sky) this.kick(); }], [D.next * F, () => { if (!live()) return; this.atk = this.bead = this.linkM = null; this.next(); }]], end: () => { if (live()) this.atk = null; } });
+    this.robot.play(this.pose('Bazooka'), { rate: D.rate, full: true, marks: [...D.at.map(([f, s], i) => [f * F, () => { if (!live()) return; if (!i && !D.link) this.cd.r = D.cd; this.sight(b); const A = this.kit.ammo[D.ammo ?? D.gun], m = b.m?.hp > 0 ? b.m : b.hot; if (D.duo) this.fuse(C, A, D.gun, m, b.to); else this.fire(C, A, D.gun, s, m, b.to); this.recoil(D); this.shake(.45); }]), [(D.brake ?? D.at.at(-1)[0] + 5) * F, () => { if (live() && this.sky) this.kick(); }], [D.next * F, () => { if (!live()) return; this.atk = this.bead = this.linkM = null; this.next(); }]], end: () => { if (live()) this.atk = null; } });
   }
 
   // ---------------------------------------------------------------- chiêu một súng: lựu đạn, bắn tỉa, vũ khúc
@@ -172,6 +185,30 @@ export class Gunner {
   }
   /** E: lựu đạn từ ống phóng dưới nòng, mỗi khung trong C.at một quả. Có nhiều con thì mỗi quả một con. Boss đang yên thì không tự nhắm vào nó. */
   grenade(C) { this.sound.play('khoa', .7); this.stance(C, C.clip ?? 'Nade', C.at, (D, b, i) => { const L = this.flock(b.m).filter(m => m === b.m || !(m.K.boss && !(m.mad > 0))); this.fire(D, this.kit.ammo[D.ammo ?? D.gun], D.gun, 'R', L.length ? L[i % L.length] : b.hot, b.to); this.recoil(D); this.shake(.25); }); }
+  /** R: đứng tại chỗ nện hai nắm đấm xuống đất (khung D.hit), không nhảy, không lao tới. Bị ngắt trước khi nắm đấm chạm đất thì không mất lượt. */
+  pound(D = this.kit.slam) {
+    if (!D.link) { if (this.qte || this.cd.r > 0 || this.atk === 'skill') return; if (this.busy()) return this.wait('slam'); } this.halt(); this.dodge = this.brk = null; this.atk = 'skill'; this.C = D; this.safe = Math.max(this.safe, D.safe ?? 0); this.sound.play('khoa', .9);
+    this.stance(D, 'Pound', [D.swing, D.hit], (C, b, i) => { if (!i) return this.sound.play('swing', 1); if (!D.link) this.cd.r = D.cd; this.fissure(C, b); });
+  }
+  /** Mặt đất nứt từ hai nắm đấm chạy thẳng về phía mục tiêu rồi đi tiếp cho đủ C.far mét: cứ C.gap mét đất nổ tung một cụm, chạy C.speed m/giây. C.burst.wait giây sau, lửa phun ngược lên lần lượt dọc đúng vết nứt đó. Mỗi con ăn một lần đất nổ, một lần lửa phun. Boss đang yên mà không nhắm vào thì không dính. */
+  fissure(C, b) {
+    const X = this.fx, B = C.burst, k = C.dmg / (b.C.dmg || C.dmg), d = this.fwd(); if (b.m?.hp > 0) { const e = b.m.p.clone().sub(this.pos).setY(0); if (e.lengthSq() > 9) d.copy(e.normalize()); } const side = V(d.z, 0, -d.x), at = (l, w = 0) => { const q = this.pos.clone().addScaledVector(d, l).addScaledVector(side, w); q.y = this.city.base(q.x, q.z); return q; };
+    const calm = this.mobs.alive.filter(m => m.K.boss && !(m.mad > 0) && m !== b.m), set = new Set(calm), hot = new Set(calm), A = this.kit.ammo[C.ammo], o = at(C.from), heavy = C.heavy && !C.link;
+    for (const s of 'RL') { const p = this.robot.muzzle(C.gun, s); this.blaze(A, C.gun, s, p, d.clone().setY(-.8).normalize(), 1.6); }
+    X.ring(o, C.near * 1.5, .6, [18, 10, 4]); X.ring(o, C.near * .9, .4, [30, 18, 8]); X.surge(o, 9, 12, .7); X.crater(o.x, o.z, 20); this.rubble(o, 9); this.props.blast(o.clone().setY(o.y + 2), C.near, 30); this.shake(C.shake); this.sound.play('land', 1.2); this.sound.play('boom', 1); this.hit = C.stop; const n0 = this.mobs.hit(o.clone().setY(o.y + 4), C.near, C.dmg, { push: C.push, daze: C.daze, heavy, set }); if (n0) this.gain({ vang: C.vang });
+    let last = o; for (let l = C.from + C.gap, i = 0; l <= C.far; l += C.gap, i++) {
+      const q = at(l, (i % 2 ? 1 : -1) * R(1, 4)), a = last; if (Math.abs(q.x) > HALF - 8 || Math.abs(q.z) > HALF - 8) break; last = q; const t = (l - C.from) / C.speed, up = q.clone().setY(q.y + 20), low = q.clone().setY(q.y + 4);
+      this.after.push([t, () => { this.crack(a, q, side, B.wait + .9); X.add(3, a.clone().lerp(q, .5).setY(q.y + 1), V(), B.wait + .5, 9, 7, [1.5, .42, .06]); X.crater(q.x, q.z, 12); X.dust(q, 7, 7, { up: 7, life: 2.6, sp: 2 }); X.sparks(low, 8, 34, A.col); this.rubble(q, 3); this.props.blast(low, C.r, 24); if (this.mobs.line(low, up, C.r, C.dmg, { dir: d, push: C.push, daze: C.daze, heavy, set })) this.gain({ vang: C.vang }); this.charge(this.dest.blast(low, 8, { dir: d, force: 26, debris: 6, props: false }) * .12); this.sound.play('crack', .5); }],
+        [t + B.wait, () => { const g = i % 2; X.add(3, low, V(0, 24, 0), .2, 10, 16, [13, 5, 1.2]); for (let j = 0; j < 9; j++) X.add(1, q.clone().add(V(R(-3, 3), R(0, 3), R(-3, 3))), V(R(-5, 5), R(22, 70), R(-5, 5)), R(.5, .95), 4, 9, [.11, .09, .07], { drag: 2.2, spin: R(-2, 2) }); X.sparks(low, 10, 46, A.col); if (g) { X.flash(up, [1, .5, .18], 9000, .3); this.sound.play('boom', .55); } if (!(i % 3)) X.fire(q, R(8, 15), 4); this.mobs.line(low, up, C.r, B.dmg * k, { dir: d, push: 20, daze: B.daze, heavy, set: hot }); }]);
+    }
+  }
+  /** Vết nứt rực lửa từ a tới b: đường gãy khúc, mỗi khúc toè một nhánh ngắn. side: hướng ngang của vết nứt. */
+  crack(a, b, side, life) {
+    const at = (u, w) => { const p = a.clone().lerp(b, u).addScaledVector(side, w); p.y = this.city.base(p.x, p.z) + .35; return p; }, L = [at(0, 0), at(.3, R(-2.4, 2.4)), at(.65, R(-2.4, 2.4)), at(1, 0)];
+    for (let i = 0; i < 3; i++) { this.cracks.push({ a: L[i], b: L[i + 1], w: R(.55, .95), t: 0, life }); if (i) { const s = i % 2 ? 1 : -1, p = L[i].clone().addScaledVector(side, s * R(4, 8)).lerp(L[i + 1], .35); p.y = this.city.base(p.x, p.z) + .35; this.cracks.push({ a: p, b: L[i], w: .45, t: 0, life: life * .8, tip: true }); } }
+  }
+  /** Đất đá văng lên từ chỗ p, n cục. */
+  rubble(p, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, c = Math.cos(a), s = Math.sin(a); this.props.body('chunk_' + (1 + i % 6), V(p.x + c * R(2, 8), p.y + 1.5, p.z + s * R(2, 8)), V(c * R(5, 18), R(14, 38), s * R(5, 18)), null, R(.9, 2.8), 6, { life: R(12, 24) }); } }
   /** R: quỳ một gối tụ lực rồi bắn một phát xuyên cả dãy phố. Bị ngắt trước khi đạn rời nòng thì không mất lượt. */
   snipe(D = this.kit.slam) {
     if (!D.link) { if (this.qte || this.cd.r > 0 || this.atk === 'skill') return; if (this.busy()) return this.wait('slam'); } this.halt(); this.dodge = this.brk = null; this.atk = 'skill'; this.C = D; this.safe = Math.max(this.safe, D.safe ?? 0); this.sound.play('khoa', .9); this.after.push([(D.gather - 1) * F / D.rate, () => { if (this.C === D && this.atk === 'skill') this.sound.play('nap', 1); }]);
