@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { KINDS, Mobs } from './mobs.js';
 import { Dinos } from './dinos.js';
 import { Aliens } from './aliens.js';
-import { Titans } from './titans.js';
+import { Titans, CALM } from './titans.js';
 import { Wyrm } from './wyrm.js';
 import { glb } from './load.js';
 import { LIMB, tipOf } from './strike.js';
@@ -33,7 +33,7 @@ const ORDER = ['ma_orc', 'ma_longnhan', 'ma_tuthan', 'ma_quyda', 'ma_tuong'];
 const BUSY = /^(wind|bite|claw[23]?|slam|tail|leap|spit|dive|charge|spike|cast|fire|gust|orbs|strafe|swoop)$/, STORMY = /^(wind|fire|gust|orbs|strafe|swoop)$/, RIM = .30, LULL = 7, SOUL = 64, LAND = /thap|lau|tho|canh|coi|nha_k/;   // SOUL: hồn lửa bay nhanh bao nhiêu m/s; LAND: nóc nhà nào Quỷ Đá hay đậu
 
 export class Fiends extends Titans {
-  constructor(g) { super(g); this.boss = new Wyrm(this); this.begun = true; this.waves = []; this.calls = []; this.sum = [1]; this.pools = this.models; this.shard = 'manh_da_a'; this.souls = []; this.gust.mesh.material.uniforms.col.value.set(.62, .60, .72); this.casts = {}; }
+  constructor(g) { super(g); this.beat = CALM; this.boss = new Wyrm(this); this.begun = true; this.waves = []; this.calls = []; this.sum = [1]; this.pools = this.models; this.shard = 'manh_da_a'; this.souls = []; this.gust.mesh.material.uniforms.col.value.set(.62, .60, .72); this.casts = {}; }
   get breeds() { return BREEDS; }
   get stage() { return { ma_orc: [[-.42, 118, 1.1], [.30, 126, -.9]], ma_longnhan: [[.16, 122, -1.2]], ma_tuthan: [[-.22, 150, .5]], ma_tuong: [[.03, 210, .2]] }; }
   get done() { return 0; }

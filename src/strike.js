@@ -2,9 +2,9 @@
 // Động tác gốc vẫn từ Blender. Phần nắn chỉ lớn dần trong lúc vung, giữ nguyên lúc chạm rồi tan theo đà.
 import * as THREE from 'three';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), S = V(), E = V(), H = V(), T = V(), U = V(), W = V(), N = V(), Q1 = Q(), Q2 = Q(), Q3 = Q(), I = Q(), clamp = THREE.MathUtils.clamp;
-const ARM = h => ({ a: 'arm_' + h, b: 'fore_' + h, c: 'hand_' + h, tip: 'finger2_' + h, lean: .32 }), LEG = h => ({ a: 'thigh_' + h, b: 'shin_' + h, c: 'meta_' + h, tip: 'toe_' + h, lean: 0 }), PAW = h => ({ ...ARM(h), tip: 'finger2c_' + h }), BUA = { tip: 'weapon_R', far: true, lean: .5 };
+const ARM = h => ({ a: 'arm_' + h, b: 'fore_' + h, c: 'hand_' + h, tip: 'finger2_' + h, lean: .32 }), LEG = h => ({ a: 'thigh_' + h, b: 'shin_' + h, c: 'meta_' + h, tip: 'toe_' + h, lean: 0 }), PAW = h => ({ ...ARM(h), tip: 'finger2c_' + h }), BUA = { tip: 'weapon_R', far: true, lean: .5 }, HAM = { tip: 'jaw', lean: .45 };
 /** Đòn nào đánh bằng gì. a, b, c: ba khớp của tay hay chân; tip: chỗ chạm; lean: thân được ngả thêm bao nhiêu; far: lấy khối xa nhất của xương đó (đầu búa). */
-export const LIMB = { tt_tiencong: { claw: ARM('R'), claw2: ARM('L'), claw3: LEG('L') }, tt_ham: { claw: PAW('R'), claw2: PAW('L'), bite: { tip: 'jaw', lean: .45 } }, tt_giap: { claw: ARM('R'), claw2: ARM('L') }, tt_bua: { claw: BUA, claw2: BUA },
+export const LIMB = { tt_tiencong: { claw: ARM('R'), claw2: ARM('L'), claw3: LEG('L'), claw4: LEG('R'), claw5: ARM('L') }, tt_ham: { claw: PAW('R'), bite: HAM, bite2: HAM, bite3: HAM }, tt_giap: { claw: ARM('R'), claw2: ARM('L'), claw3: LEG('L'), claw4: LEG('R') }, tt_bua: { claw: BUA, claw2: BUA },
   ma_orc: { claw: ARM('R'), claw2: ARM('L') }, ma_longnhan: { claw: BUA, claw2: BUA }, ma_tuong: { claw: BUA, claw2: BUA }, ma_tuthan: { claw: BUA, claw2: BUA, claw3: { ...BUA, lean: .2 } } };
 
 /** Tìm và nhớ các xương của một chi trên thân b. */
