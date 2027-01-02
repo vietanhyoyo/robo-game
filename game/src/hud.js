@@ -18,14 +18,16 @@ export class Hud {
   use() {
     const K = this.P.kit, E = K.energy; $('#mat img').src = K.face; $('#ten').textContent = K.name; $('#nang').innerHTML = [E.ex, E.max - E.ex].map(n => `<span style="flex:${n}"><i></i></span>`).join('');
     for (const [id, icon, name] of [['gat', 'doi', 'Đổi robot, gạt đòn'], ['ne', 'ne', 'Né'], ['danh', K.icon ?? 'danh', 'Đánh'], ['r', K.slam.icon, K.slam.name], ['e', K.special.icon, K.special.name], ['q', K.ult.icon, K.ult.name]]) { this.cell(id, { icon }); this.cells[id].disc.title = name; }
-    this.nhip.innerHTML = '<i></i>'.repeat(K.chain.hits.length); this.pips = this.nhip.children; $('#lien section').innerHTML = K.link.picks.map((p, i) => `<div><span>${ICON[p.icon]}<b>${p.name}</b>${MOUSE(i)}</span></div>`).join('');
+    this.nhip.innerHTML = '<i></i>'.repeat(K.chain.hits.length); this.pips = this.nhip.children; this.sky = null; this.lien();
     const T = this.P.team, d = $('#doi'); d.hidden = T.length < 2; d.replaceChildren(); this.seats = Array.from({ length: T.length - 1 }, (_, i) => { const m = T[(this.P.turn + 1 + i) % T.length], e = div('#doi', 'ghe', `<div><img src="${m.kit.face}" alt=""></div><span><b>${m.kit.name}</b><p><i></i></p><p><i></i></p></span><kbd>F</kbd>`), [hp, en] = e.querySelectorAll('p i'); return { m, e, hp, en }; });   // các robot ngồi ngoài, theo thứ tự vào sân
     $('#ho').animate?.([{ transform: 'translateX(-30px)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'ease-out' }); this.t = 0;
     this.help();
   }
+  /** Hai ô của bảng liên kích, vẽ lại khi vừa rời đất hoặc chạm đất vì có robot đổi chiêu theo chỗ đứng. */
+  lien() { const P = this.P; if (this.sky === !P.ground) return; this.sky = !P.ground; $('#lien section').innerHTML = P.kit.link.picks.map((_, i) => { const p = P.choice(i); return `<div><span>${ICON[p.icon]}<b>${p.name}</b>${MOUSE(i)}</span></div>`; }).join(''); }
   /** Dòng hướng dẫn chiêu của một robot. Phòng chờ gọi với con vừa chọn. */
   help(K = this.P.kit) {
-    $('#chieu').innerHTML = [...(K.tip ? [[K.name, K.tip]] : []), ['E', `${K.special.name}; đủ năng lượng thì bấm là ${K.ex.name}, giữ là ${K.hold.name}`], ['R', K.slam.name], ['Q', `${K.ult.name}, khi đầy độ vang`]].map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join('');
+    $('#chieu').innerHTML = [...(K.tip ? [[K.name, K.tip]] : []), ['E', `${K.special.name}; đủ năng lượng thì bấm là ${K.ex.name}, giữ là ${K.hold.name}`], ['R', K.slam.air ? `${K.slam.name}; trên không là ${K.slam.air.name}` : K.slam.name], ['Q', `${K.ult.name}, khi đầy độ vang`]].map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join('');
   }
   /** Quái vừa trúng đòn: hiện máu của nó, dồn số sát thương lại rồi bật lên một lần. */
   see(m, dmg = 0, big = false) { if (m.kind === 'cap' || m.K.boss || m === this.P.lockM || !this.foe || this.foeT <= 0) { this.foe = m; this.foeT = 3; } m.seen = 3.5; if (dmg) { if (!m.num) m.numT = 0; m.num = (m.num || 0) + dmg; m.big ||= big; this.pend.add(m); } }
@@ -46,7 +48,7 @@ export class Hud {
   /** Mỗi khung, giờ thật. */
   tick(dt) {
     const P = this.P, K = P.kit, q = P.qte, lock = P.lockM, el = $('#khoa'), at = lock && lock.hp > 0 ? this.spot(lock, false) : null; el.hidden = !at; if (at) el.style.transform = `translate(${at[0]}px, ${at[1]}px)`;
-    this.warn(dt); $('#lien').hidden = !q; if (q) $('#lien i').style.transform = `scaleX(${clamp(q.t / K.link.time, 0, 1)})`; const B = this.mobs.boss.star; if (lock) { this.foe = lock; this.foeT = .5; } else if (B?.met) { this.foe = B; this.foeT = .5; } /* đang đánh với boss hoặc đứng cạnh nó thì thanh lớn là của nó */ this.foeT -= dt;
+    this.warn(dt); $('#lien').hidden = !q; if (q) this.lien(); if (q) $('#lien i').style.transform = `scaleX(${clamp(q.t / K.link.time, 0, 1)})`; const B = this.mobs.boss.star; if (lock) { this.foe = lock; this.foeT = .5; } else if (B?.met) { this.foe = B; this.foeT = .5; } /* đang đánh với boss hoặc đứng cạnh nó thì thanh lớn là của nó */ this.foeT -= dt;
     for (const m of this.pend) if ((m.numT += dt) > .07) { this.pend.delete(m); this.number(m); }
     // thanh máu nhỏ trên đầu quái: con vừa trúng đòn, trừ con đang nằm ở thanh lớn
     let n = 0; const main = this.foeT > 0 ? this.foe : null; for (const m of this.mobs.list) { if (!(m.seen > 0)) continue; m.seen -= dt; if (m === main || m.hp <= 0 || n >= this.tags.length) continue; const s = this.spot(m, false, 7); if (!s) continue; const g = this.tags[n++]; g.d.hidden = false; g.d.style.transform = `translate(${s[0] | 0}px, ${s[1] | 0}px)`; const w = Math.max(0, m.hp / m.hp0) * 100 + '%'; g.hp.style.width = g.ghost.style.width = w; g.dz.style.width = m.dz / m.K.daze * 100 + '%'; g.d.classList.toggle('khung', m.brk > 0); } for (; n < this.tags.length; n++) this.tags[n].d.hidden = true;
@@ -57,7 +59,7 @@ export class Hud {
     const hot = P.counterT > 0 || P.riposteT > 0; const laze = P.state === 'laser'; this.cell('danh', { on: hot || laze, icon: laze ? K.laze.icon : hot ? 'phan' : P.grip() ? 'dam' : K.icon ?? 'danh' }); for (let i = 0; i < this.pips.length; i++) this.pips[i].className = i < P.ci ? 'x' : '';
     this.cell('ne', { fill: P.dcd > K.dodge.gap ? P.dcd / K.dodge.rest : 0, no: P.dcd > K.dodge.gap });
     const w = this.warns.at(-1)?.el.className; this.cell('gat', { fill: w ? 0 : P.relayT, no: !w && !P.ready, icon: w === 'vang' ? 'gat' : 'doi' }); this.cells.gat.d.classList.toggle('vang', w === 'vang'); this.cells.ne.d.classList.toggle('do', w === 'do');   // đang có chớp thì nút nên bấm sáng lên
-    this.cell('r', { fill: P.cd.r / K.slam.cd, no: P.cd.r > 0 });
+    const S = P.arte; this.cell('r', { fill: P.cd.r / K.slam.cd, no: P.cd.r > 0, icon: S.icon }); if (this.cells.r.disc.title !== S.name) this.cells.r.disc.title = S.name;
     this.cell('e', { fill: ex ? 0 : P.cd.e / K.special.cd, no: !ex && P.cd.e > 0, on: ex, icon: ex ? K.ex.icon : K.special.icon }); this.cell('q', { fill: P.vang / K.vang.max, no: !ult, on: ult }); this.pct.textContent = ult ? 'MAX' : Math.floor(P.vang / K.vang.max * 100) + '%';
   }
 }

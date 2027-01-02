@@ -1,12 +1,12 @@
 // Song đao và cánh: vệt chém của hai tay, vệt mây ở đầu cánh, và những chiêu chỉ robot cầm hai đao mới có (mục `twin` của bộ chiêu). Lớp Fighter ở fight.js kế thừa lớp này.
 // Không có con số nào của robot nào ở đây: tầm, sát thương, khung chạm đều ở bộ chiêu, xem kits/ung.js.
 import * as THREE from 'three';
-import { Gunner } from './guns.js';
+import { Flocker } from './pheu.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), clamp = THREE.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), R = (a, b) => a + (b - a) * Math.random();
 const F = 1 / 30;   // một khung hình của động tác
 const MAY = [1.5, 1.8, 2.2];   // màu vệt mây đầu cánh
 
-export class Blader extends Gunner {
+export class Blader extends Flocker {
   /** Ba dải sáng thêm vào dải của đao phải: đao trái và hai đầu cánh. Xoá vệt thì xoá cả hai tay. */
   ribbons() { this.trailL = this.fx.trail(); this.tips = [this.fx.trail(), this.fx.trail()]; this.tipK = 0; this.hands = 'RL'; const c = this.trail.clear; this.trail.clear = () => { c(); this.trailL.clear(); }; this.hush(); }
   /** Cất mọi vệt, lúc đổi người. */

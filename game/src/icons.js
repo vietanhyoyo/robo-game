@@ -47,6 +47,14 @@ export const ICON = {
   luudan3: svg('<path d="M18 8h12l2 4v8l-3 5H19l-3-5v-8zM20 2h8v4h-8zM4 27h12l2 4v8l-3 5H5l-3-5v-8zM6 21h8v4H6zM32 27h12l2 4v8l-3 5H33l-3-5v-8zM34 21h8v4h-8z"/>'),
   xuyenpho: svg(`<path d="M1 21.500h34v-5L47 24l-12 7.500v-5H1z"/><path d="M9 4h9v14H9zM22 8h8v10h-8zM9 30h9v14H9zM22 30h8v10h-8z" opacity=".75"/>`),
   vukhuc: svg(`<circle cx="24" cy="24" r="5.500"/><path ${S} stroke-width="3.600" d="M10.500 32A16 16 0 0 1 24 8M37.500 16A16 16 0 0 1 24 40"/><path d="M22 2l9 6-9 6zM26 34l-9 6 9 6z"/><path ${S} stroke-width="2.600" d="M4 24H1M47 24h-3M8 8L6 6M42 42l-2-2M42 6l-2 2M6 42l2-2"/>`),
+  // súng, khiên và phễu bay
+  sungkhien: svg('<path d="M4 6h15l3 5v18L12 44 2 32V11z"/><path d="M25 19h14v-4h4v4h4v6h-8v4H29l-2 7h-5l3-9z"/><path d="M8 12h7v14l-3 6-4-5z" opacity=".35" fill="#000"/>'),
+  vaiphao: svg('<path d="M3 17h22v-3h5v17h-5v-3H13l-3 9H5l2-9H3z"/><path d="M34 19h7l5 3.500-5 3.500h-7z"/>'),
+  vaiphao3: svg('<path d="M2 17h17v-3h5v17h-5v-3H11l-3 9H3l2-9H2z"/><path d="M28 10h11l5 3.500-5 3.500H28zM30 19.500h11l5 3.500-5 3.500H30zM28 29h11l5 3.500-5 3.500H28z"/>'),
+  xoeduoi: svg(`<path d="M11.4 40.6L-5.0 32.5L-14.6 33.6L-6.9 39.5zM14.8 34.8L4.6 19.5L-4.3 15.7L-0.5 24.6zM20.6 31.4L19.5 13.1L13.6 5.4L12.5 15.0zM27.4 31.4L35.5 15.0L34.4 5.4L28.5 13.1zM33.2 34.8L48.5 24.6L52.3 15.7L43.4 19.5zM36.6 40.6L54.9 39.5L62.6 33.6L53.0 32.5z"/><circle cx="24" cy="42" r="4.500"/>`),
+  tuquang: svg(`<path d="M17.0 16.0L19.6 10.7L17.0 8.0L14.4 10.7zM23.9 20.0L29.8 19.6L30.9 16.0L27.2 15.1zM23.9 28.0L27.2 32.9L30.9 32.0L29.8 28.4zM17.0 32.0L14.4 37.3L17.0 40.0L19.6 37.3zM10.1 28.0L4.2 28.4L3.1 32.0L6.8 32.9zM10.1 20.0L6.8 15.1L3.1 16.0L4.2 19.6z"/><path d="M14 21.500h25L47 24l-8 2.500H14z"/>`),
+  longvu: svg(`<path d="M24.0 33.0L20.6 42.3L24.0 47.0L27.4 42.3zM16.2 28.5L6.4 30.2L4.1 35.5L9.8 36.1zM16.2 19.5L9.8 11.9L4.1 12.5L6.4 17.8zM24.0 15.0L27.4 5.7L24.0 1.0L20.6 5.7zM31.8 19.5L41.6 17.8L43.9 12.5L38.2 11.9zM31.8 28.5L38.2 36.1L43.9 35.5L41.6 30.2z"/><circle cx="24" cy="24" r="4"/>`),
+  khaibinh: svg(`<path d="M9.1 43.4L-8.5 38.4L-17.8 40.6L-9.2 44.7zM11.0 37.5L-3.0 25.7L-12.4 24.0L-6.2 31.3zM15.2 32.9L7.2 16.4L-0.7 11.0L2.0 20.2zM20.9 30.3L20.3 12.1L15.3 3.9L14.0 13.4zM27.1 30.3L34.0 13.4L32.7 3.9L27.7 12.1zM32.8 32.9L46.0 20.2L48.7 11.0L40.8 16.4zM37.0 37.5L54.2 31.3L60.4 24.0L51.0 25.7zM38.9 43.4L57.2 44.7L65.8 40.6L56.5 38.4z"/><path d="M24 30l3 8 8 3-8 2-3 4-3-4-8-2 8-3z"/>`),
 };
 /** Con chuột với nút trái (0) hoặc phải (1) tô sáng. */
 export const MOUSE = i => `<svg viewBox="0 0 22 28" class="chuot" role="img" aria-label="Chuột ${i ? 'phải' : 'trái'}"><path d="${i ? 'M12 2.500c5 .5 8 4 8 9.500h-8z' : 'M10 2.500c-5 .5-8 4-8 9.500h8z'}" fill="#ffd91f"/><rect x="2" y="2" width="18" height="24" rx="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 2v10M2 12h18" stroke="currentColor" stroke-width="1.600"/></svg>`;

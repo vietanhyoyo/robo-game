@@ -171,7 +171,7 @@ export class Gunner {
     this.robot.play(this.pose(clip), { rate: D.rate, full: true, marks: [...at.map((f, i) => [f * F, () => { if (live()) { this.sight(b); go(C, b, i); } }]), [D.next * F, () => { if (!live()) return; this.atk = this.bead = this.linkM = null; this.next(); }]], end: () => { if (live()) this.atk = this.bead = this.linkM = null; } });
   }
   /** E: lựu đạn từ ống phóng dưới nòng, mỗi khung trong C.at một quả. Có nhiều con thì mỗi quả một con. Boss đang yên thì không tự nhắm vào nó. */
-  grenade(C) { this.sound.play('khoa', .7); this.stance(C, 'Nade', C.at, (D, b, i) => { const L = this.flock(b.m).filter(m => m === b.m || !(m.K.boss && !(m.mad > 0))); this.fire(D, this.kit.ammo[D.ammo ?? D.gun], D.gun, 'R', L.length ? L[i % L.length] : b.hot, b.to); this.recoil(D); this.shake(.25); }); }
+  grenade(C) { this.sound.play('khoa', .7); this.stance(C, C.clip ?? 'Nade', C.at, (D, b, i) => { const L = this.flock(b.m).filter(m => m === b.m || !(m.K.boss && !(m.mad > 0))); this.fire(D, this.kit.ammo[D.ammo ?? D.gun], D.gun, 'R', L.length ? L[i % L.length] : b.hot, b.to); this.recoil(D); this.shake(.25); }); }
   /** R: quỳ một gối tụ lực rồi bắn một phát xuyên cả dãy phố. Bị ngắt trước khi đạn rời nòng thì không mất lượt. */
   snipe(D = this.kit.slam) {
     if (!D.link) { if (this.qte || this.cd.r > 0 || this.atk === 'skill') return; if (this.busy()) return this.wait('slam'); } this.halt(); this.dodge = this.brk = null; this.atk = 'skill'; this.C = D; this.safe = Math.max(this.safe, D.safe ?? 0); this.sound.play('khoa', .9); this.after.push([(D.gather - 1) * F / D.rate, () => { if (this.C === D && this.atk === 'skill') this.sound.play('nap', 1); }]);
