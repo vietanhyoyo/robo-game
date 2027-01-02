@@ -49,6 +49,13 @@ export const ICON = {
   xuyenpho: svg(`<path d="M1 21.500h34v-5L47 24l-12 7.500v-5H1z"/><path d="M9 4h9v14H9zM22 8h8v10h-8zM9 30h9v14H9zM22 30h8v10h-8z" opacity=".75"/>`),
   vukhuc: svg(`<circle cx="24" cy="24" r="5.500"/><path ${S} stroke-width="3.600" d="M10.500 32A16 16 0 0 1 24 8M37.500 16A16 16 0 0 1 24 40"/><path d="M22 2l9 6-9 6zM26 34l-9 6 9 6z"/><path ${S} stroke-width="2.600" d="M4 24H1M47 24h-3M8 8L6 6M42 42l-2-2M42 6l-2 2M6 42l2-2"/>`),
   // súng, khiên và phễu bay
+  khienset: svg('<path d="M6 4l14-2 12 3v17L20 46 6 24z" opacity=".55"/><path d="M33 3L19 25h9l-5 20 20-26H32l8-16z"/>'),
+  tiaset: svg('<path d="M2 30l17-15 1 8 13-10 1 7 12-9-10 18-2-7-12 11-1-8-13 11z"/><path d="M36 30l8 4-6 1 3 8-9-8 5-1zM8 12l6-7 1 7z" opacity=".75"/>'),
+  chuoiset: svg(`<path d="M2 12l13 3-3 4 14 3-3 4 15 4-16-1 2-4-14-2 3-4z"/><circle cx="17" cy="33" r="5"/><circle cx="40" cy="13" r="5"/><circle cx="41" cy="39" r="6"/><path ${S} stroke-width="3" d="M22 33l5-4 3 7 6 1M40 18l-3 6 6 3-2 6"/>`),
+  luongset: svg(`<path d="M3 17l12-4v22L3 31z"/><path ${S} stroke-width="4" d="M17 24l7-7 5 12 7-14 4 11 6-5"/><path ${S} stroke-width="2.500" d="M17 17l8-8 6 6 9-9M17 31l7 8 7-6 9 8" opacity=".75"/>`),
+  loiphao: svg('<path d="M2 20h27V13l17 11-17 11v-7H2z"/><path d="M13 3l-5 9h5l-3 6 9-9h-5l4-6zM20 45l5-9h-5l3-6-9 9h5l-4 6z" opacity=".8"/>'),
+  giangset: svg('<path d="M27 1L13 23h9l-6 15 19-21h-9l8-16z"/><path d="M9 4L3 16h4l-3 9 9-13H8l4-8zM43 8l-6 10h4l-4 9 10-13h-5l4-6z" opacity=".75"/><path d="M4 41l12 1 3-3 6 4 7-4 4 3 9-1-9 5H13z"/>'),
+  loiphuong: svg('<path d="M24 8l4 9-2 8 5 8-4-1-3 13-3-13-4 1 5-8-2-8z"/><path d="M20 20L9 4 1 2l5 9-4 1 7 6-4 2 15 7zM28 20L39 4l8-2-5 9 4 1-7 6 4 2-15 7z"/><path d="M15 29L4 31l7 3-3 7 9-7zM33 29l11 2-7 3 3 7-9-7z" opacity=".75"/>'),
   sungkhien: svg('<path d="M4 6h15l3 5v18L12 44 2 32V11z"/><path d="M25 19h14v-4h4v4h4v6h-8v4H29l-2 7h-5l3-9z"/><path d="M8 12h7v14l-3 6-4-5z" opacity=".35" fill="#000"/>'),
   vaiphao: svg('<path d="M3 17h22v-3h5v17h-5v-3H13l-3 9H5l2-9H3z"/><path d="M34 19h7l5 3.500-5 3.500h-7z"/>'),
   vaiphao3: svg('<path d="M2 17h17v-3h5v17h-5v-3H11l-3 9H3l2-9H2z"/><path d="M28 10h11l5 3.500-5 3.500H28zM30 19.500h11l5 3.500-5 3.500H30zM28 29h11l5 3.500-5 3.500H28z"/>'),
