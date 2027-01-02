@@ -3,21 +3,12 @@
 .DS_Store
 __pycache__/
 
-# Bản sao lưu của Blender
-*.blend1
-
-# Mô hình quái tải về, quá nặng để đưa lên git
-reference/quai_sao/
-reference/titan/
-reference/trung_co/
-
-# Tệp trung gian lúc dựng bản đồ, chạy lại script là có
-export/sao/
-export/dao/
-export/thanh/
-export/titan/
-export/vuong/
-export/ma/
+# Chỉ giữ trên máy: tài liệu, tệp Blender và script, bản xuất, ảnh xem trước, mô hình tải về
+/GAME.md
+/blender/
+/export/
+/preview/
+/reference/
 
 # Mô hình gốc chưa nén: game chỉ tải bản .bin bên cạnh, nên giữ lại trên máy cho kho nhẹ
 game/data/*.glb
